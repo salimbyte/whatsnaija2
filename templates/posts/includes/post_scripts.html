@@ -1,0 +1,737 @@
+<script>
+/* Edit comment inline */
+function editComment(commentId, postId) {
+  toggleCommentMenu(commentId);
+  var textEl = document.querySelector('#comment-' + commentId + ' .c-text');
+  var oldHTML = textEl.innerHTML;
+  var oldText = textEl.innerText.trim();
+  textEl.setAttribute('contenteditable', 'true');
+  textEl.classList.add('c-text--editing');
+  textEl.focus();
+
+  var bar = document.createElement('div');
+  bar.className = 'c-edit-bar';
+  bar.innerHTML = '<button class="btn btn-primary btn-sm" onclick="saveComment(' + commentId + ', ' + postId + ', this)"><i class="fa-solid fa-check"></i> Save</button> ' +
+    '<button class="btn btn-sm btn-ghost" onclick="cancelEditComment(' + commentId + ')"><i class="fa-solid fa-xmark"></i></button>';
+  textEl.parentNode.insertBefore(bar, textEl.nextSibling);
+
+  textEl.dataset.oldHtml = oldHTML;
+}
+
+function cancelEditComment(commentId) {
+  var textEl = document.querySelector('#comment-' + commentId + ' .c-text');
+  textEl.innerHTML = textEl.dataset.oldHtml;
+  textEl.removeAttribute('contenteditable');
+  textEl.classList.remove('c-text--editing');
+  var bar = textEl.parentNode.querySelector('.c-edit-bar');
+  if (bar) bar.remove();
+}
+
+function saveComment(commentId, postId, btn) {
+  var textEl = document.querySelector('#comment-' + commentId + ' .c-text');
+  var newBody = textEl.innerHTML;
+  btn.disabled = true;
+  fetch('/posts/' + postId + '/comments/' + commentId + '/edit/', {
+    method: 'POST',
+    headers: {'X-CSRFToken': window.CSRF_TOKEN, 'Content-Type': 'application/x-www-form-urlencoded'},
+    body: 'body=' + encodeURIComponent(newBody)
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.error) {
+      showToast(data.error, 'error');
+      btn.disabled = false;
+      return;
+    }
+    textEl.removeAttribute('contenteditable');
+    textEl.classList.remove('c-text--editing');
+    var bar = textEl.parentNode.querySelector('.c-edit-bar');
+    if (bar) bar.remove();
+    /* Show/update edited badge in byline */
+    var byline = document.querySelector('#comment-' + commentId + ' .c-byline');
+    if (byline && !byline.querySelector('.c-edited')) {
+      byline.insertAdjacentHTML('beforeend', '<span class="c-edited" title="Just edited"><i class="fa-solid fa-pen-to-square"></i> edited</span>');
+    }
+    showToast('Comment updated.', 'success');
+  })
+  .catch(function() { btn.disabled = false; showToast('Failed to update comment.', 'error'); });
+}
+
+/* Delete comment — uses vzConfirm modal instead of browser confirm() */
+function deleteComment(commentId, postId) {
+  window.vzConfirm({
+    title : 'Delete comment?',
+    body  : 'This comment will be permanently removed and cannot be recovered.',
+    type  : 'danger',
+    label : 'Delete',
+  }, function () {
+    fetch('/posts/' + postId + '/comments/' + commentId + '/delete/', {
+      method: 'POST',
+      headers: {'X-CSRFToken': window.CSRF_TOKEN}
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.error) { showToast(data.error, 'error'); return; }
+      var el = document.getElementById('comment-' + commentId);
+      if (el) {
+        el.style.opacity = '0.4';
+        el.innerHTML = '<div class="c-inner"><div class="c-col"><div class="c-text" style="color:var(--vz-text-faint);font-style:italic">[deleted]</div></div></div>';
+      }
+      showToast('Comment deleted.', 'success');
+    })
+    .catch(function() { showToast('Failed to delete comment.', 'error'); });
+  });
+}
+
+/* Delete post — AJAX modal (no full-page navigation) */
+function confirmDeletePost(postId, title, commentCount) {
+  togglePostMenu();
+  var bodyMsg = '\u201c' + title + '\u201d';
+  if (commentCount > 0) {
+    bodyMsg += ' and its ' + commentCount + ' comment' + (commentCount === 1 ? '' : 's') + ' will be permanently removed.';
+  } else {
+    bodyMsg += ' will be permanently removed.';
+  }
+  window.vzConfirm({
+    title : 'Delete this post?',
+    body  : bodyMsg,
+    type  : 'danger',
+    label : 'Delete',
+  }, function () {
+    fetch('/posts/' + postId + '/delete/', {
+      method : 'POST',
+      headers: {
+        'X-CSRFToken'     : window.CSRF_TOKEN,
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok) {
+        showToast('Post deleted.', 'success');
+        setTimeout(function () { window.location.href = '/'; }, 700);
+      } else {
+        showToast(data.error || 'Could not delete post.', 'error');
+      }
+    })
+    .catch(function() { showToast('Something went wrong. Try again.', 'error'); });
+  });
+}
+
+/* Share — copy link with HTTP fallback */
+function copyPostLink(btn) {
+  var url = window.location.href;
+  var finish = function() {
+    var dd = document.getElementById('overflow-dropdown');
+    if (dd) dd.classList.remove('open');
+    if (typeof showToast === 'function') showToast('Link copied!', 'success');
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(url).then(finish);
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = url;
+    ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none;';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    finish();
+  }
+}
+
+/* Follow / unfollow post */
+function togglePostFollow() {
+  var btn = document.getElementById('follow-post-btn');
+  if (!btn) return;
+  var icon = btn.querySelector('i');
+  var label = btn.querySelector('.follow-post-label');
+  btn.disabled = true;
+  fetch('{% url "posts:toggle_follow" post.id %}', {
+    method: 'POST',
+    headers: {'X-CSRFToken': window.CSRF_TOKEN, 'X-Requested-With': 'XMLHttpRequest'}
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    btn.disabled = false;
+    if (data.following) {
+      icon.className = 'fa-solid fa-bell';
+      btn.classList.add('active');
+      btn.title = 'Unfollow post';
+      btn.setAttribute('aria-label', 'Unfollow post');
+      btn.setAttribute('aria-pressed', 'true');
+      if (label) label.textContent = 'Following';
+      showToast("You'll be notified of new comments.", 'success');
+    } else {
+      icon.className = 'fa-regular fa-bell';
+      btn.classList.remove('active');
+      btn.title = 'Follow post';
+      btn.setAttribute('aria-label', 'Follow post');
+      btn.setAttribute('aria-pressed', 'false');
+      if (label) label.textContent = 'Follow';
+      showToast('Unfollowed post.', 'success');
+    }
+  })
+  .catch(function() {
+    btn.disabled = false;
+    showToast('Something went wrong.', 'error');
+  });
+}
+
+/* Strip external formatting on paste — preserve only plain text */
+document.addEventListener('paste', function(e) {
+  if (!e.target.isContentEditable) return;
+  e.preventDefault();
+  var text = (e.clipboardData || window.clipboardData).getData('text/plain');
+  document.execCommand('insertText', false, text);
+});
+
+/* Normalize contenteditable HTML → clean <br>-separated text */
+function normalizeEditorHTML(editor) {
+  var clone = editor.cloneNode(true);
+  /* Replace every block element (div, p) with a leading <br> + its children.
+     The <br> represents the line-break the block element implies. */
+  var blocks = clone.querySelectorAll('div, p');
+  blocks.forEach(function(el) {
+    var br = document.createElement('br');
+    el.parentNode.insertBefore(br, el);          /* line-break FIRST */
+    while (el.firstChild) el.parentNode.insertBefore(el.firstChild, el); /* then content */
+    el.parentNode.removeChild(el);
+  });
+  var html = clone.innerHTML;
+  /* strip leading / trailing <br> */
+  html = html.replace(/^(\s*<br\s*\/?> *)+/i, '').replace(/(\s*<br\s*\/?>\s*)+$/i, '');
+  /* collapse 3+ consecutive <br> down to 2 (= one blank line max) */
+  html = html.replace(/(<br\s*\/?>\s*){3,}/gi, '<br><br>');
+  return html.trim();
+}
+
+/* ── Mobile backdrop shared by overflow + share bottom sheets ── */
+var _postBackdrop = null;
+function _getPostBackdrop() {
+  if (!_postBackdrop) {
+    _postBackdrop = document.createElement('div');
+    _postBackdrop.className = 'post-sheet-backdrop';
+    document.body.appendChild(_postBackdrop);
+    _postBackdrop.addEventListener('click', function() {
+      var overflow = document.getElementById('overflow-dropdown');
+      var share = document.getElementById('share-dropdown');
+      if (overflow) overflow.classList.remove('open');
+      if (share) share.classList.remove('open');
+      _postBackdrop.classList.remove('open');
+      document.body.style.overflow = '';
+    });
+  }
+  return _postBackdrop;
+}
+function _isMobileSheet() { return window.innerWidth <= 768; }
+
+/* Post overflow menu */
+function togglePostMenu() {
+  var dd = document.getElementById('overflow-dropdown');
+  if (!dd) return;
+  var opening = !dd.classList.contains('open');
+  var shareDd = document.getElementById('share-dropdown');
+  if (shareDd) shareDd.classList.remove('open');
+  dd.classList.toggle('open');
+  if (_isMobileSheet()) {
+    var bd = _getPostBackdrop();
+    if (opening) { bd.classList.add('open'); document.body.style.overflow = 'hidden'; }
+    else { bd.classList.remove('open'); document.body.style.overflow = ''; }
+  }
+}
+document.addEventListener('click', function(e) {
+  var menu = document.getElementById('post-overflow-menu');
+  if (menu && !menu.contains(e.target)) {
+    var dd = document.getElementById('overflow-dropdown');
+    if (dd && dd.classList.contains('open')) {
+      dd.classList.remove('open');
+      if (_postBackdrop) { _postBackdrop.classList.remove('open'); document.body.style.overflow = ''; }
+    }
+  }
+});
+
+/* Insert link helper */
+function insertLink() {
+  var url = prompt('Enter URL:', 'https://');
+  if (!url) return;
+  // Ensure a safe scheme
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  var editor = document.getElementById('compose');
+  editor.focus();
+  var sel = window.getSelection();
+  var selectedText = (sel && sel.toString().trim()) || url;
+  document.execCommand('insertHTML', false,
+    '<a href="' + url.replace(/"/g, '%22') + '" rel="noopener">' + selectedText + '</a>');
+}
+
+/* Init */
+document.addEventListener('DOMContentLoaded', function() {
+
+  /* Clamp long comments — add "Read more" toggle */
+  var LINE_LIMIT = 8;
+  document.querySelectorAll('.c-text').forEach(function(el) {
+    // Measure text height only — hide images/media temporarily
+    var imgs = el.querySelectorAll('img');
+    imgs.forEach(function(i) { i.style.display = 'none'; });
+    var lineH = parseFloat(getComputedStyle(el).lineHeight) || 22;
+    var textOverflows = el.scrollHeight > lineH * (LINE_LIMIT + 1);
+    imgs.forEach(function(i) { i.style.display = ''; });
+    if (textOverflows) {
+      el.classList.add('c-text--clamped');
+      var btn = document.createElement('button');
+      btn.className = 'c-read-more';
+      btn.textContent = 'Read more';
+      btn.onclick = function() {
+        var expanded = el.classList.toggle('c-text--expanded');
+        btn.textContent = expanded ? 'Show less' : 'Read more';
+      };
+      el.parentNode.insertBefore(btn, el.nextSibling);
+    }
+  });
+
+  /* Comment sorting — re-sort both .comment-item-wrap AND unhidden */
+  var tabs = document.querySelectorAll('.sort-tab');
+  tabs.forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      tabs.forEach(function(t) { t.classList.remove('active'); });
+      this.classList.add('active');
+      var list = document.getElementById('comments-list');
+      if (!list) return;
+      var items = Array.from(list.querySelectorAll('.comment-item-wrap'));
+      if (this.dataset.sort === 'top') {
+        items.sort(function(a, b) {
+          var ac = a.querySelector(':scope > .comment');
+          var bc = b.querySelector(':scope > .comment');
+          var al = parseInt((ac && ac.querySelector(':scope > .comment-inner > .c-col .c-like-ct') || {}).textContent) || 0;
+          var bl = parseInt((bc && bc.querySelector(':scope > .comment-inner > .c-col .c-like-ct') || {}).textContent) || 0;
+          return bl - al;
+        });
+      } else {
+        items.sort(function(a, b) {
+          var at = parseInt((a.querySelector(':scope > .comment') || {}).dataset.ts) || 0;
+          var bt = parseInt((b.querySelector(':scope > .comment') || {}).dataset.ts) || 0;
+          return bt - at;
+        });
+      }
+      /* re-apply load-more visibility */
+      items.forEach(function(item, idx) {
+        list.appendChild(item);
+        var loadMoreDone = !document.querySelector('.comment-hidden');
+        if (!loadMoreDone) {
+          item.classList.toggle('comment-hidden', idx >= 5);
+        }
+      });
+    });
+  });
+});
+
+/* Load more comments */
+function loadMoreComments() {
+  var hidden = document.querySelectorAll('.comment-hidden');
+  hidden.forEach(function(el) { el.classList.remove('comment-hidden'); });
+  var wrap = document.getElementById('load-more-wrap');
+  if (wrap) wrap.style.display = 'none';
+}
+
+/* Thread collapse / expand — toggling .comment--collapsed drives all CSS transitions */
+/* Stub click — always expands */
+function expandThread(id) {
+  var el = document.getElementById('comment-' + id);
+  if (!el) return;
+  el.classList.remove('comment--collapsed', 'comment--folded');
+  var gutter = el.querySelector(':scope > .comment-inner > .c-gutter');
+  if (gutter) gutter.setAttribute('aria-expanded', 'true');
+}
+
+/* Rail click — cycles: expanded → collapsed → folded → expanded */
+function toggleThread(id) {
+  var el = document.getElementById('comment-' + id);
+  if (!el) return;
+  var gutter = el.querySelector(':scope > .comment-inner > .c-gutter');
+  var stub = document.getElementById('thread-stub-' + id);
+  var total = stub ? parseInt(stub.dataset.total, 10) : 0;
+  var replyCount = el.querySelector(':scope > .c-thread')
+    ? el.querySelector(':scope > .c-thread').querySelectorAll(':scope > .comment').length
+    : 0;
+
+  if (el.classList.contains('comment--folded')) {
+    // Folded → Expanded
+    el.classList.remove('comment--folded', 'comment--collapsed');
+    if (gutter) gutter.setAttribute('aria-expanded', 'true');
+  } else if (el.classList.contains('comment--collapsed')) {
+    // Collapsed (peek) → Folded (hide all)
+    el.classList.remove('comment--collapsed');
+    el.classList.add('comment--folded');
+    if (stub) {
+      var label = stub.querySelector('.c-stub-label');
+      if (label) label.textContent = total === 1 ? '1 reply' : total + ' replies';
+    }
+    if (gutter) gutter.setAttribute('aria-expanded', 'false');
+  } else {
+    // Expanded → Collapsed (peek) if 2+ replies, else straight to Folded
+    if (replyCount > 1) {
+      el.classList.add('comment--collapsed');
+      if (stub) {
+        var remaining = Math.max(total - 3, 0);
+        var label = stub.querySelector('.c-stub-label');
+        if (label) label.textContent = remaining === 1 ? '1 more reply' : remaining + ' more replies';
+      }
+      if (gutter) gutter.setAttribute('aria-expanded', 'false');
+    } else {
+      el.classList.add('comment--folded');
+      if (stub) {
+        var label = stub.querySelector('.c-stub-label');
+        if (label) label.textContent = total === 1 ? '1 reply' : total + ' replies';
+      }
+      if (gutter) gutter.setAttribute('aria-expanded', 'false');
+    }
+  }
+}
+
+/* Per-thread load-more via AJAX */
+function loadMoreReplies(btn) {
+  var commentId = btn.dataset.commentId;
+  var page      = parseInt(btn.dataset.page, 10);
+  var depth     = parseInt(btn.dataset.depth, 10);
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+  fetch('/posts/comments/' + commentId + '/replies/?page=' + page + '&depth=' + depth, {
+    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    btn.insertAdjacentHTML('beforebegin', data.html);
+    if (data.has_more) {
+      var label = data.remaining === 1 ? '1 more reply' : data.remaining + ' more replies';
+      btn.innerHTML = '<i class="fa-solid fa-angles-down"></i> ' + label;
+      btn.dataset.page = data.next_page;
+      btn.disabled = false;
+    } else {
+      btn.remove();
+    }
+  })
+  .catch(function() {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Failed — tap to retry';
+  });
+}
+
+/* ── Reply form: rich text helpers ── */
+function formatReply(commentId, command) {
+  document.getElementById('reply-editor-' + commentId).focus();
+  document.execCommand(command, false, null);
+}
+
+function insertReplyLink(commentId) {
+  var url = prompt('Enter URL:', 'https://');
+  if (!url) return;
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  var editor = document.getElementById('reply-editor-' + commentId);
+  editor.focus();
+  var sel = window.getSelection();
+  var selectedText = (sel && sel.toString().trim()) || url;
+  document.execCommand('insertHTML', false,
+    '<a href="' + url.replace(/"/g, '%22') + '" rel="noopener">' + selectedText + '</a>');
+}
+
+function syncReplyEditor(form, commentId) {
+  var editor = document.getElementById('reply-editor-' + commentId);
+  var html = normalizeEditorHTML(editor);
+  if (!html) {
+    editor.focus();
+    editor.classList.add('compose-editor--error');
+    setTimeout(function() { editor.classList.remove('compose-editor--error'); }, 2000);
+    return false;
+  }
+  var gifImg = document.querySelector('#attach-preview-' + commentId + ' img[data-gif-url]');
+  if (gifImg) {
+    html += '<img src="' + gifImg.dataset.gifUrl + '" alt="GIF" style="max-width:100%;border-radius:6px;display:block;margin-top:8px;" />';
+  }
+  document.getElementById('reply-body-' + commentId).value = html;
+  return true;
+}
+
+/* ── Comment image modal ── */
+function openImgModal(src) {
+  var m = document.getElementById('c-img-modal');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'c-img-modal';
+    m.className = 'c-img-modal';
+    m.innerHTML = '<img id="c-img-modal-img" /><button class="c-img-modal-close" onclick="closeImgModal()"><i class="fa-solid fa-xmark"></i></button>';
+    m.addEventListener('click', function(e) { if (e.target === m) closeImgModal(); });
+    document.body.appendChild(m);
+  }
+  document.getElementById('c-img-modal-img').src = src;
+  m.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+function closeImgModal() {
+  var m = document.getElementById('c-img-modal');
+  if (m) m.style.display = 'none';
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { closeImgModal(); closeGifPicker(); zoomOut(null); } });
+
+/* ── Image preview (main compose) ── */
+function previewMainImg(input) {
+  var box = document.getElementById('compose-img-preview');
+  box.innerHTML = '';
+  if (!input.files || !input.files[0]) return;
+  var file = input.files[0];
+  if (file.size > 5 * 1024 * 1024) {
+    box.innerHTML = '<span class="c-attach-err"><i class="fa-solid fa-triangle-exclamation"></i> File too large (max 5 MB)</span>';
+    input.value = '';
+    return;
+  }
+  var url = URL.createObjectURL(file);
+  box.innerHTML = '<div class="c-preview-wrap"><img src="' + url + '" class="c-preview-img" /><button type="button" class="c-preview-rm" onclick="removeMainImg(this)" title="Remove"><i class="fa-solid fa-xmark"></i></button></div>';
+}
+function removeMainImg(btn) {
+  document.getElementById('compose-img-input').value = '';
+  document.getElementById('compose-img-preview').innerHTML = '';
+}
+
+/* ── Image preview (reply forms) ── */
+function previewReplyImg(input, commentId) {
+  var box = document.getElementById('attach-preview-' + commentId);
+  box.innerHTML = '';
+  if (!input.files || !input.files[0]) return;
+  var file = input.files[0];
+  if (file.size > 5 * 1024 * 1024) {
+    box.innerHTML = '<span class="c-attach-err"><i class="fa-solid fa-triangle-exclamation"></i> Max 5 MB</span>';
+    input.value = '';
+    return;
+  }
+  var url = URL.createObjectURL(file);
+  box.innerHTML = '<div class="c-preview-wrap"><img src="' + url + '" class="c-preview-img" /><button type="button" class="c-preview-rm" onclick="this.closest(\'.c-preview-wrap\').remove(); document.querySelector(\'#reply-form-' + commentId + ' input[type=file]\').value=\'\'" title="Remove"><i class="fa-solid fa-xmark"></i></button></div>';
+}
+
+/* ── GIF Picker (Tenor v1) ── */
+var _gifTarget = null; // 'main' or a comment id
+var _gifNext = '';     // Tenor pagination cursor
+var _gifLastQuery = '';
+
+function openGifPicker(target) {
+  _gifTarget = target;
+  var modal = document.getElementById('gif-modal');
+  if (!modal) return;
+  modal.style.display = 'flex';
+  document.getElementById('gif-search-input').focus();
+  document.getElementById('gif-search-input').value = '';
+  document.getElementById('gif-results').innerHTML = '';
+  document.getElementById('gif-load-more').style.display = 'none';
+  _gifNext = '';
+  _gifLastQuery = 'trending';
+  searchGifs('trending', true);
+}
+
+function closeGifPicker() {
+  var modal = document.getElementById('gif-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+function searchGifs(query, replace) {
+  _gifLastQuery = query;
+  /* Tenor v1 demo key — works without a Google Cloud account */
+  var key = 'LIVDSRZULELA';
+  var pos = replace ? '' : (_gifNext ? '&pos=' + encodeURIComponent(_gifNext) : '');
+  var endpoint = query === 'trending'
+    ? 'https://api.tenor.com/v1/featured?key=' + key + '&limit=20&media_filter=minimal' + pos
+    : 'https://api.tenor.com/v1/search?key=' + key + '&q=' + encodeURIComponent(query) + '&limit=20&media_filter=minimal' + pos;
+
+  fetch(endpoint)
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    var box = document.getElementById('gif-results');
+    if (replace) box.innerHTML = '';
+    _gifNext = data.next || '';
+    (data.results || []).forEach(function(item) {
+      var media = item.media && item.media[0];
+      var url  = media && media.gif  && media.gif.url;
+      var tiny = media && media.tinygif && media.tinygif.url;
+      if (!url) return;
+      var img = document.createElement('img');
+      img.src = tiny || url;
+      img.className = 'gif-thumb';
+      img.loading = 'lazy';
+      img.alt = item.title || 'GIF';
+      img.onclick = function() { insertGif(url); };
+      box.appendChild(img);
+    });
+    document.getElementById('gif-load-more').style.display = _gifNext ? 'inline-flex' : 'none';
+  })
+  .catch(function() {
+    if (replace) document.getElementById('gif-results').innerHTML =
+      '<p style="color:var(--vz-text-muted);padding:20px;text-align:center;grid-column:1/-1">Could not load GIFs. Check your connection.</p>';
+  });
+}
+
+function _insertGifIntoEditor(editorEl, url) {
+  editorEl.focus();
+  var range = document.createRange();
+  range.selectNodeContents(editorEl);
+  range.collapse(false);
+  var sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  document.execCommand('insertHTML', false,
+    '<img src="' + url + '" alt="GIF" style="max-width:100%;border-radius:6px;display:block;margin-top:4px;" />');
+}
+
+function insertGif(url) {
+  var safeUrl = url.replace(/"/g, '%22');
+  var previewHtml = '<div class="c-preview-wrap"><img src="' + safeUrl + '" class="c-preview-img" data-gif-url="' + safeUrl + '" alt="GIF" /><button type="button" class="c-preview-rm" onclick="this.closest(\'.c-preview-wrap\').remove()" title="Remove"><i class="fa-solid fa-xmark"></i></button></div>';
+  if (_gifTarget === 'main') {
+    document.getElementById('compose-img-preview').innerHTML = previewHtml;
+  } else {
+    var box = document.getElementById('attach-preview-' + _gifTarget);
+    if (box) box.innerHTML = previewHtml;
+  }
+  closeGifPicker();
+}
+
+/* ── Share dropdown ── */
+function toggleShareMenu() {
+  var dd = document.getElementById('share-dropdown');
+  if (!dd) return;
+  var opening = !dd.classList.contains('open');
+  var overflowDd = document.getElementById('overflow-dropdown');
+  if (overflowDd) overflowDd.classList.remove('open');
+  dd.classList.toggle('open');
+  if (_isMobileSheet()) {
+    var bd = _getPostBackdrop();
+    if (opening) { bd.classList.add('open'); document.body.style.overflow = 'hidden'; }
+    else { bd.classList.remove('open'); document.body.style.overflow = ''; }
+  }
+}
+document.addEventListener('click', function(e) {
+  var menu = document.getElementById('share-menu');
+  if (menu && !menu.contains(e.target)) {
+    var dd = document.getElementById('share-dropdown');
+    if (dd && dd.classList.contains('open')) {
+      dd.classList.remove('open');
+      if (_postBackdrop) { _postBackdrop.classList.remove('open'); document.body.style.overflow = ''; }
+    }
+  }
+});
+
+/* ── Reading progress bar ── */
+(function () {
+  var bar  = document.getElementById('reading-progress-bar');
+  var post = document.getElementById('post');
+  if (!bar || !post) return;
+  function update() {
+    var rect  = post.getBoundingClientRect();
+    var total = post.offsetHeight - window.innerHeight;
+    if (total <= 0) { bar.style.width = '100%'; return; }
+    var pct = Math.max(0, Math.min(100, (-rect.top / total) * 100));
+    bar.style.width = pct + '%';
+    bar.setAttribute('aria-valuenow', Math.round(pct));
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+})();
+
+document.addEventListener('DOMContentLoaded', function() {
+  var jumpBtn = document.querySelector('.comment-jump-btn');
+  if (jumpBtn) {
+    jumpBtn.addEventListener('click', function(e) {
+      var compose = document.getElementById('compose');
+      if (!compose) return;
+
+      e.preventDefault();
+      compose.focus();
+      var range = document.createRange();
+      range.selectNodeContents(compose);
+      range.collapse(false);
+      var sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    });
+  }
+
+  /* Sync contenteditable → hidden textarea on submit */
+  var ncForm = document.querySelector('#new-comment form');
+  if (ncForm) {
+    ncForm.addEventListener('submit', function(e) {
+      var editor = document.getElementById('compose');
+      // Normalize browser-specific block elements to <br>
+      var html = normalizeEditorHTML(editor);
+      if (!html) {
+        e.preventDefault();
+        editor.focus();
+        editor.classList.add('compose-editor--error');
+        setTimeout(function() { editor.classList.remove('compose-editor--error'); }, 2000);
+        return;
+      }
+      var gifImg = document.querySelector('#compose-img-preview img[data-gif-url]');
+      if (gifImg) {
+        html += '<img src="' + gifImg.dataset.gifUrl + '" alt="GIF" style="max-width:100%;border-radius:6px;display:block;margin-top:8px;" />';
+      }
+      document.getElementById('compose-body').value = html;
+    });
+  }
+
+  /* Auto-activate comment sort tab from URL param (?comment_sort=new) */
+  var defaultSort = '{{ default_comment_sort|default:"top" }}';
+  if (defaultSort === 'new') {
+    var newestTab = document.querySelector('.sort-tab[data-sort="newest"]');
+    if (newestTab) newestTab.click();
+  }
+
+  /* Scroll to + highlight newly posted comment */
+  var params = new URLSearchParams(window.location.search);
+  var highlightId = params.get('comment_highlight');
+  if (highlightId) {
+    var target = document.getElementById('comment-' + highlightId);
+    if (target) {
+      /* Unhide if behind load-more */
+      var wrap = target.closest('.comment-item-wrap');
+      if (wrap) wrap.classList.remove('comment-hidden');
+      /* Expand any collapsed parent threads */
+      var thread = target.closest('.c-thread');
+      while (thread) {
+        var parentComment = thread.parentElement;
+        if (parentComment && (parentComment.classList.contains('comment--collapsed') || parentComment.classList.contains('comment--folded'))) {
+          parentComment.classList.remove('comment--collapsed', 'comment--folded');
+          var gutter = parentComment.querySelector(':scope > .comment-inner > .c-gutter');
+          if (gutter) gutter.setAttribute('aria-expanded', 'true');
+        }
+        thread = parentComment && parentComment.closest('.c-thread');
+      }
+      setTimeout(function() {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('comment--highlight');
+        setTimeout(function() { target.classList.remove('comment--highlight'); }, 2800);
+      }, 120);
+    }
+  }
+
+  var gifInput = document.getElementById('gif-search-input');
+  if (gifInput) {
+    var debounce;
+    gifInput.addEventListener('input', function() {
+      clearTimeout(debounce);
+      var q = this.value.trim();
+      debounce = setTimeout(function() {
+        _gifNext = '';
+        searchGifs(q || 'trending', true);
+      }, 350);
+    });
+  }
+  var gifModal = document.getElementById('gif-modal');
+  if (gifModal) {
+    gifModal.addEventListener('click', function(e) {
+      if (e.target === gifModal) closeGifPicker();
+    });
+  }
+
+
+});
+</script>

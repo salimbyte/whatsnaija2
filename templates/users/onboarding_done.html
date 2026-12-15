@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load filter %}
+
+{% block link %}
+<link rel="stylesheet" href="{% static 'style/onboarding.css' %}" />
+{% endblock link %}
+
+{% block title %}You're In — WhatsNaija{% endblock title %}
+
+{% block content %}
+<div class="ob-done-wrap">
+  <div class="ob-done-card">
+
+    <div class="ob-done-icon">
+      <i class="fa-solid fa-circle-check"></i>
+    </div>
+
+    <h1 class="ob-done-title">You're all set.</h1>
+    <p class="ob-done-sub">Your feed is now personalised. Welcome to WhatsNaija.</p>
+
+    {% if stages %}
+    <div class="ob-done-stages">
+      {% for stage in stages|slice:":7" %}
+      <a href="/s/{{ stage.name }}" class="ob-done-stage">
+        {% stage_avatar stage "xs" %}
+        <span>{% if stage.title %}{{ stage.title }}{% else %}s/{{ stage.name }}{% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="ob-done-actions">
+      <a href="/" class="ob-done-primary">
+        Explore your feed <i class="fa-solid fa-arrow-right"></i>
+      </a>
+      <a href="{% url 'posts:create' %}" class="ob-done-secondary">
+        <i class="fa-solid fa-pen"></i> Create your first post
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock content %}

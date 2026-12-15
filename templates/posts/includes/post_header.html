@@ -1,0 +1,57 @@
+{% load filter %}
+{% load humanize %}
+<div class="post-head">
+
+  <div class="ph-head-top-row">
+    <div class="ph-head-left">
+
+      <a href="/s/{{post.stage.name}}" class="ph-stage-av-link" aria-label="{{post.stage.name}} community">
+        {% stage_avatar post.stage "sm" "ph-stage-av" %}
+      </a>
+
+      <div class="ph-stage-meta">
+        <a href="/s/{{post.stage.name}}" class="ph-stage-name">
+          {% if post.stage.title %}{{post.stage.title}}{% else %}{{post.stage.name}}{% endif %}
+        </a>
+        <div class="ph-post-byline">
+          <a href="/{{post.author.username}}" class="ph-byline-author">{{post.author.username}}</a>
+          {% if post.author.is_staff %}<span class="c-mod">MOD</span>{% endif %}
+          <span class="ph-sep">·</span>
+          <time class="ph-byline-time" datetime="{{post.created_at|date:'c'}}" title="{{post.created_at|date:'N j, Y, g:i a'}}">{{post.created_at|custom_timesince}}</time>
+          {% if post.edited_at %}
+          <span class="ph-sep">·</span>
+          <span class="ph-edited" title="Edited {{post.edited_at|date:'N j, Y, g:i a'}}"><i class="fa-solid fa-pen-to-square"></i> edited</span>
+          {% endif %}
+          {% if image_count %}
+          <span class="ph-sep">·</span>
+          <span class="ph-byline-stat"><i class="fa-regular fa-image"></i> {{image_count}}</span>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+    <div class="post-overflow-menu" id="post-overflow-menu">
+      <button type="button" class="overflow-trigger" id="overflow-trigger" onclick="togglePostMenu()" aria-label="More options" title="More options">
+        <i class="fa-solid fa-ellipsis"></i>
+      </button>
+      <div class="overflow-dropdown" id="overflow-dropdown">
+        <div class="sheet-label-row">
+          <span class="sheet-label">Options</span>
+          <button type="button" class="sheet-close-btn" onclick="togglePostMenu()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        {% if request.user == post.author or request.user.is_staff %}
+        <a href="{% url 'posts:edit' post.id %}" class="overflow-item">
+          <i class="fa-solid fa-pen"></i> Edit post
+        </a>
+        <button type="button" class="overflow-item overflow-item--danger"
+          onclick="confirmDeletePost({{ post.id }}, '{{ post.title|escapejs }}', {{ post.total_comments }})">
+          <i class="fa-solid fa-trash"></i> Delete post
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <h1 class="post-title">{{post.title}}</h1>
+
+</div>

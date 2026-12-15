@@ -1,0 +1,43 @@
+{% load filter %}
+{% load humanize %}
+<!-- Post sidebar: stage info, related posts, trending, footer -->
+<div class="side-col">
+
+  <!-- About Community -->
+  <div class="side-box stage-info-box">
+    <div class="side-box-title side-box-title--community"><i class="fa-solid fa-layer-group"></i> About this community</div>
+    <div class="side-box-body">
+      {% if post.stage.description %}
+      <p>{{post.stage.description|truncatewords:20}}</p>
+      {% else %}
+      <p>Discussion space for topics related to {% if post.stage.title %}{{post.stage.title}}{% else %}{{post.stage.name}}{% endif %}.</p>
+      {% endif %}
+
+      <div class="stage-meta-list" aria-label="Community stats">
+        <span class="stage-meta-item"><span class="stage-meta-label">members</span><strong class="stage-meta-value">{{ post.stage.members_count|default:0|intcomma }}</strong></span>
+        <span class="stage-meta-item"><span class="stage-meta-label">posts</span><strong class="stage-meta-value">{{ community_post_count|intcomma }}</strong></span>
+        <span class="stage-meta-item"><span class="stage-meta-label">since</span><strong class="stage-meta-value">{{ post.stage.created_at|date:"M Y" }}</strong></span>
+      </div>
+
+      <a href="/s/{{post.stage.name}}" class="stage-info-link">View /s/{{post.stage.name}} <i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+  </div>
+
+  <!-- Related Posts -->
+  {% if similar_posts %}
+  <div class="side-box">
+    <div class="side-box-title side-box-title--community"><i class="fa-solid fa-clone"></i> More in this community</div>
+    <div class="related-posts-list">
+      {% for similar_post in similar_posts %}
+      <a href="{% url 'posts:detail' similar_post.slug %}" class="rp-item">
+        <span class="rp-title">{{similar_post.title|truncatewords:8}}</span>
+        <span class="rp-meta"><i class="fa-regular fa-comment"></i> {{similar_post.total_comments}} · <i class="fa-solid fa-arrow-up"></i> {{similar_post.total_likes}} · {{similar_post.created_at|custom_timesince}}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+
+{% include "includes/sidebar_footer.html" %}
+</div>

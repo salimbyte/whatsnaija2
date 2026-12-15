@@ -1,0 +1,363 @@
+{% extends "base.html" %}
+{% load static %}
+{% load filter %}
+
+{% block link %}
+<link rel="stylesheet" href="{% static 'style/create.css' %}" />
+{% endblock link %}
+
+{% block title %}Edit s/{{ stage.name }} — WhatsNaija{% endblock title %}
+
+{% block content %}
+<div class="composer">
+  <!-- Main form card -->
+  <div class="composer-body">
+
+    <!-- Top bar -->
+    <div class="composer-topbar">
+      <div class="composer-identity">
+        <div class="composer-avatar" style="background:{{ stage.name|avatar_color }}">
+          <span class="avatar-letter">{{ stage.name|avatar_initials }}</span>
+        </div>
+        <div class="composer-meta">
+          <span class="composer-username">s/{{ stage.name }}</span>
+          <span class="composer-action">editing community settings</span>
+        </div>
+      </div>
+      <a href="{% url 'stages:communities' %}" class="composer-close" title="Cancel">
+        <i class="fa-solid fa-xmark"></i>
+      </a>
+    </div>
+
+    {% if messages %}
+    <div style="padding: 12px 24px 0;">
+      {% for message in messages %}
+      <div class="form-alert {% if message.tags == 'error' %}alert-error{% else %}alert-success{% endif %}">
+        <i class="fa-solid {% if message.tags == 'error' %}fa-circle-exclamation{% else %}fa-circle-check{% endif %}"></i>
+        {{ message }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" class="composer-form" id="editCommunityForm" novalidate>
+      {% csrf_token %}
+
+      <!-- Display Title -->
+      <div class="title-section">
+        <div class="content-label">
+          <i class="fa-solid fa-heading"></i>
+          Display Title
+        </div>
+        <input
+          type="text"
+          name="title"
+          id="titleInput"
+          class="title-input"
+          placeholder="Your community's full title"
+          maxlength="200"
+          value="{{ form.title.value|default:'' }}"
+          required
+        />
+        <div class="title-underline"></div>
+        <div class="title-meta">
+          <span class="char-indicator"><span id="charCount">0</span><span class="char-max">/200</span></span>
+        </div>
+        {% if form.title.errors %}<span class="field-error">{{ form.title.errors.0 }}</span>{% endif %}
+      </div>
+
+      <!-- Description -->
+      <div class="content-section">
+        <div class="content-label">
+          <i class="fa-solid fa-paragraph"></i>
+          Description <span class="optional-tag">optional</span>
+        </div>
+        <textarea
+          name="description"
+          id="descriptionInput"
+          class="stage-description-input"
+          placeholder="What is this community about? What kind of posts belong here?"
+          rows="4"
+          maxlength="500"
+        >{{ form.description.value|default:'' }}</textarea>
+        <div class="title-meta" style="margin-top: 4px;">
+          <span class="char-indicator"><span id="descCount">0</span><span class="char-max">/500</span></span>
+        </div>
+        {% if form.description.errors %}<span class="field-error">{{ form.description.errors.0 }}</span>{% endif %}
+      </div>
+
+      <!-- Category -->
+      <div class="content-section">
+        <div class="content-label">
+          <i class="fa-solid fa-tag"></i>
+          Category
+        </div>
+        <select name="category" style="
+          width:100%; padding:10px 12px; border-radius:var(--vz-radius-sm);
+          border:1px solid var(--vz-border); background:var(--vz-surface);
+          color:var(--vz-text); font-size:14px; cursor:pointer;
+        ">
+          {% for value, label in form.category.field.choices %}
+          <option value="{{ value }}" {% if form.category.value == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        {% if form.category.errors %}<span class="field-error">{{ form.category.errors.0 }}</span>{% endif %}
+      </div>
+
+      <!-- Cover Image -->
+      <div class="content-section" {% if not request.user.is_staff %}style="border-bottom:none;"{% endif %}>
+        <div class="content-label">
+          <i class="fa-solid fa-image"></i>
+          Cover Image <span class="optional-tag">optional</span>
+        </div>
+        <div class="cover-upload-zone" id="coverZone">
+          <input
+            type="file"
+            name="image"
+            id="coverInput"
+            accept="image/*"
+            class="media-input"
+          />
+          <img class="cover-preview" id="coverPreview" src="{% if stage.image %}{{ stage.image.url }}{% endif %}" alt="" {% if not stage.image %}style="display:none;"{% endif %} />
+          <div class="cover-empty" id="coverEmpty" {% if stage.image %}style="display:none;"{% endif %}>
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <span class="cover-upload-title">Click or drag to upload</span>
+            <span class="cover-upload-sub">PNG, JPG, GIF · max 5 MB</span>
+          </div>
+          <button type="button" class="cover-remove" id="coverRemove" title="Remove image" {% if not stage.image %}style="display:none;"{% endif %}>
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+        {% if form.image.errors %}<span class="field-error">{{ form.image.errors.0 }}</span>{% endif %}
+      </div>
+
+      {% if request.user.is_staff %}
+      <!-- Visibility toggle (staff only) -->
+      <div class="content-section" style="border-bottom:none;">
+        <div class="content-label">
+          <i class="fa-solid fa-toggle-on"></i>
+          Visibility <span style="font-size:11px;color:var(--vz-warning);font-weight:600;margin-left:4px;">Staff only</span>
+        </div>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 0;">
+          <input type="checkbox" name="is_active" id="isActiveInput" {% if stage.is_active %}checked{% endif %}
+            style="width:16px;height:16px;cursor:pointer;" />
+          <span style="font-size:14px;color:var(--vz-text);">Active — visible to all users</span>
+        </label>
+        <p class="field-hint">Deactivating hides the stage from listings and prevents new posts.</p>
+      </div>
+      {% endif %}
+
+      <!-- Footer -->
+      <div class="composer-footer">
+        <div class="footer-left">
+          <a href="{% url 'stages:communities' %}" class="rules-link">
+            <i class="fa-solid fa-arrow-left"></i> Cancel
+          </a>
+        </div>
+        <div class="footer-right">
+          <button type="submit" class="publish-btn" id="submitBtn">
+            <span class="btn-text">Save Changes</span>
+            <i class="fa-solid fa-check"></i>
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  {% include "includes/crop_modal.html" %}
+
+  <!-- Sidebar -->
+  <aside class="composer-accent">
+
+    <!-- Live preview -->
+    <div class="tips-card" id="previewCard">
+      <div class="tips-header">
+        <i class="fa-solid fa-eye"></i>
+        Live Preview
+      </div>
+      <div class="stage-preview-box">
+        <div class="preview-cover {% if stage.image %}has-image{% endif %}" id="previewCover"
+          {% if stage.image %}style="background-image:url('{{ stage.image.url }}')"{% endif %}>
+          <span class="preview-cover-placeholder"><i class="fa-solid fa-layer-group"></i></span>
+        </div>
+        <div class="preview-info">
+          <div class="preview-name">s/{{ stage.name }}</div>
+          <div class="preview-title" id="previewTitle">{{ stage.title }}</div>
+          <div class="preview-meta">
+            <i class="fa-solid fa-user-group"></i> {{ stage.members_count }} member{{ stage.members_count|pluralize }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tips -->
+    <div class="tips-card">
+      <div class="tips-header">
+        <i class="fa-solid fa-lightbulb"></i>
+        Editing Tips
+      </div>
+      <ul class="tips-list">
+        <li>The community name (s/{{ stage.name }}) cannot be changed</li>
+        <li>Update the description to keep members informed</li>
+        <li>A cover image makes your community stand out</li>
+        <li>Category helps users discover your community</li>
+      </ul>
+    </div>
+
+  </aside>
+</div>
+
+<script>
+(function () {
+  /* ── Title input ──────────────────────────── */
+  const titleInput   = document.getElementById('titleInput');
+  const charCount    = document.getElementById('charCount');
+  const underline    = document.querySelector('.title-underline');
+  const previewTitle = document.getElementById('previewTitle');
+
+  if (titleInput) {
+    // Init on load
+    const initLen = titleInput.value.length;
+    charCount.textContent = initLen;
+    underline.style.transform = 'scaleX(' + Math.min(initLen / 200, 1) + ')';
+
+    titleInput.addEventListener('input', function () {
+      const len = this.value.length;
+      charCount.textContent = len;
+      underline.style.transform = 'scaleX(' + Math.min(len / 200, 1) + ')';
+      previewTitle.textContent = this.value || 'Your community title';
+
+      if (len > 170) charCount.style.color = 'var(--vz-danger)';
+      else if (len > 130) charCount.style.color = 'var(--vz-warning)';
+      else charCount.style.color = 'var(--vz-accent)';
+    });
+  }
+
+  /* ── Description counter ──────────────────── */
+  const descInput = document.getElementById('descriptionInput');
+  const descCount = document.getElementById('descCount');
+
+  if (descInput) {
+    descCount.textContent = descInput.value.length;
+    descInput.addEventListener('input', function () {
+      descCount.textContent = this.value.length;
+      this.style.height = 'auto';
+      this.style.height = this.scrollHeight + 'px';
+    });
+  }
+
+  /* ── Cover image upload ───────────────────── */
+  const coverInput   = document.getElementById('coverInput');
+  const coverZone    = document.getElementById('coverZone');
+  const coverPreview = document.getElementById('coverPreview');
+  const coverEmpty   = document.getElementById('coverEmpty');
+  const coverRemove  = document.getElementById('coverRemove');
+  const previewCover = document.getElementById('previewCover');
+
+  // Init zone state from existing image
+  if (coverPreview && coverPreview.src && coverPreview.src !== window.location.href) {
+    coverZone.classList.add('has-media');
+  }
+
+  function showCover(src) {
+    coverPreview.src = src;
+    coverPreview.style.display = 'block';
+    coverEmpty.style.display   = 'none';
+    coverRemove.style.display  = 'flex';
+    coverZone.classList.add('has-media');
+    previewCover.style.backgroundImage = 'url(' + src + ')';
+    previewCover.classList.add('has-image');
+  }
+
+  function clearCover() {
+    coverPreview.src = '';
+    coverPreview.style.display = 'none';
+    coverEmpty.style.display   = '';
+    coverRemove.style.display  = 'none';
+    coverZone.classList.remove('has-media');
+    coverInput.value = '';
+    previewCover.style.backgroundImage = '';
+    previewCover.classList.remove('has-image');
+  }
+
+  function openCoverCrop(file) {
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      VzCrop.open({
+        src        : e.target.result,
+        title      : 'Crop Cover Image',
+        aspectRatio: 16 / 9,
+        onConfirm  : function (blob) {
+          const croppedFile = new File([blob], 'cover.jpg', { type: 'image/jpeg' });
+          const dt = new DataTransfer();
+          dt.items.add(croppedFile);
+          coverInput.files = dt.files;
+          showCover(URL.createObjectURL(blob));
+        }
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  if (coverInput) {
+    coverInput.addEventListener('change', function () {
+      const file = this.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Image too large. Please choose an image under 5 MB.');
+        this.value = '';
+        return;
+      }
+      openCoverCrop(file);
+    });
+  }
+
+  if (coverZone) {
+    coverZone.addEventListener('click', function (e) {
+      if (e.target === coverRemove || coverRemove.contains(e.target)) return;
+      if (!coverZone.classList.contains('has-media')) coverInput.click();
+    });
+
+    coverZone.addEventListener('dragover', function (e) {
+      e.preventDefault();
+      this.classList.add('drag-over');
+    });
+    coverZone.addEventListener('dragleave', function () {
+      this.classList.remove('drag-over');
+    });
+    coverZone.addEventListener('drop', function (e) {
+      e.preventDefault();
+      this.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Image too large. Please choose an image under 5 MB.');
+        return;
+      }
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      coverInput.files = dt.files;
+      openCoverCrop(file);
+    });
+  }
+
+  if (coverRemove) {
+    coverRemove.addEventListener('click', function (e) {
+      e.stopPropagation();
+      clearCover();
+    });
+  }
+
+  /* ── Submit loading state ─────────────────── */
+  const form      = document.getElementById('editCommunityForm');
+  const submitBtn = document.getElementById('submitBtn');
+
+  if (form) {
+    form.addEventListener('submit', function () {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving…';
+    });
+  }
+})();
+</script>
+{% endblock content %}

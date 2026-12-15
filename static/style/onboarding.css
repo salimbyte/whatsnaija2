@@ -1,0 +1,443 @@
+/* ================================================================
+   ONBOARDING — interest picker + done confirmation
+   ================================================================ */
+
+/* ── Shared layout shell ── */
+.ob-wrap,
+.ob-done-wrap {
+  min-height: calc(100vh - 60px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 48px 16px 80px;
+  background: var(--vz-bg);
+}
+
+.ob-done-wrap {
+  align-items: center;
+  padding: 40px 16px;
+}
+
+/* ================================================================
+   INTEREST PICKER
+   ================================================================ */
+
+.ob-card {
+  width: 100%;
+  max-width: 780px;
+  background: var(--vz-surface);
+  border: 1px solid var(--vz-border);
+  border-radius: var(--vz-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--vz-shadow-sm);
+}
+
+/* ── Header ── */
+.ob-header {
+  padding: 36px 36px 28px;
+  border-bottom: 1px solid var(--vz-border);
+  text-align: center;
+}
+
+.ob-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--vz-accent);
+  margin-bottom: 12px;
+}
+
+.ob-title {
+  font-family: var(--vz-font-heading);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.7px;
+  color: var(--vz-text);
+  margin: 0 0 8px;
+  line-height: 1.15;
+}
+
+.ob-sub {
+  font-size: 15px;
+  color: var(--vz-text-muted);
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+
+.ob-counter {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--vz-accent);
+  background: var(--vz-accent-soft);
+  border: 1px solid var(--vz-accent-glow);
+  padding: 5px 14px;
+  border-radius: var(--vz-radius-full);
+  transition: background 0.15s;
+}
+
+/* ── Error messages ── */
+.ob-errors {
+  padding: 0 32px;
+  margin-top: 16px;
+}
+
+.ob-error {
+  color: var(--vz-danger);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 14px;
+  background: var(--vz-danger-bg);
+  border: 1px solid var(--vz-danger-border);
+  border-radius: var(--vz-radius-sm);
+  margin: 0;
+}
+
+/* ── Category groups ── */
+.ob-group {
+  padding: 28px 32px 0;
+}
+
+.ob-group:last-of-type {
+  padding-bottom: 0;
+}
+
+.ob-group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--vz-text-muted);
+  margin-bottom: 14px;
+}
+
+.ob-group-header i {
+  color: var(--vz-accent);
+  font-size: 11px;
+}
+
+/* ── Stage cards grid ── */
+.ob-stage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+}
+
+.ob-stage-card {
+  position: relative;
+  cursor: pointer;
+  border-radius: var(--vz-radius);
+  border: 1.5px solid var(--vz-border);
+  background: var(--vz-bg);
+  transition: border-color 0.13s, background 0.13s, box-shadow 0.13s;
+  overflow: hidden;
+  user-select: none;
+}
+
+.ob-stage-card:hover {
+  border-color: var(--vz-accent-hover);
+  background: var(--vz-accent-soft);
+  box-shadow: var(--vz-shadow-xs);
+}
+
+.ob-stage-card--selected {
+  border-color: var(--vz-accent) !important;
+  background: var(--vz-accent-soft) !important;
+  box-shadow: 0 0 0 1px var(--vz-accent-glow);
+}
+
+/* Hidden native checkbox */
+.ob-checkbox {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.ob-stage-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  padding-right: 30px; /* room for check badge */
+}
+
+.ob-stage-img {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: var(--vz-radius-xs) !important;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.ob-stage-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vz-text);
+  line-height: 1.3;
+  flex: 1;
+}
+
+.ob-stage-count {
+  font-size: 10.5px;
+  color: var(--vz-text-faint);
+  flex-shrink: 0;
+  display: none; /* shown on wider cards if needed */
+}
+
+/* ── Check badge (top-right corner) ── */
+.ob-check-badge {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 18px;
+  height: 18px;
+  background: var(--vz-accent);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.13s, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ob-stage-card--selected .ob-check-badge {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.ob-check-badge i {
+  font-size: 8.5px;
+  color: #fff;
+}
+
+/* ── Footer with submit button ── */
+.ob-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 32px 32px;
+  border-top: 1px solid var(--vz-border);
+  margin-top: 28px;
+  gap: 16px;
+}
+
+.ob-footer-hint {
+  font-size: 12.5px;
+  color: var(--vz-text-faint);
+}
+
+.ob-continue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 30px;
+  background: var(--vz-accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--vz-radius-sm);
+  font-family: var(--vz-font);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0.4;
+  pointer-events: none;
+  transition: opacity 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+
+.ob-continue--ready {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ob-continue--ready:hover {
+  background: var(--vz-accent-hover);
+}
+
+/* ================================================================
+   ONBOARDING DONE
+   ================================================================ */
+
+.ob-done-card {
+  width: 100%;
+  max-width: 500px;
+  background: var(--vz-surface);
+  border: 1px solid var(--vz-border);
+  border-radius: var(--vz-radius-lg);
+  padding: 52px 44px 44px;
+  text-align: center;
+  box-shadow: var(--vz-shadow-sm);
+}
+
+.ob-done-icon {
+  font-size: 52px;
+  color: var(--vz-accent);
+  margin-bottom: 22px;
+  line-height: 1;
+}
+
+.ob-done-title {
+  font-family: var(--vz-font-heading);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.9px;
+  color: var(--vz-text);
+  margin: 0 0 10px;
+  line-height: 1.1;
+}
+
+.ob-done-sub {
+  font-size: 15px;
+  color: var(--vz-text-muted);
+  margin: 0 0 32px;
+  line-height: 1.5;
+}
+
+/* ── Selected community pills ── */
+.ob-done-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 36px;
+}
+
+.ob-done-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px 6px 8px;
+  background: var(--vz-bg);
+  border: 1px solid var(--vz-border);
+  border-radius: var(--vz-radius-full);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vz-text);
+  text-decoration: none;
+  transition: border-color 0.13s, background 0.13s;
+}
+
+.ob-done-stage:hover {
+  border-color: var(--vz-accent);
+  background: var(--vz-accent-soft);
+  color: var(--vz-accent);
+}
+
+/* stage_avatar output inside pill */
+.ob-done-stage .stage-avatar-img,
+.ob-done-stage .stage-avatar-letter {
+  width: 20px !important;
+  height: 20px !important;
+  font-size: 10px !important;
+  border-radius: 50% !important;
+  flex-shrink: 0;
+}
+
+/* ── CTA buttons ── */
+.ob-done-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ob-done-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 28px;
+  background: var(--vz-accent);
+  color: #fff;
+  border-radius: var(--vz-radius-sm);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  transition: background 0.14s;
+}
+
+.ob-done-primary:hover {
+  background: var(--vz-accent-hover);
+  color: #fff;
+}
+
+.ob-done-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  background: transparent;
+  color: var(--vz-text-muted);
+  border: 1.5px solid var(--vz-border);
+  border-radius: var(--vz-radius-sm);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  transition: border-color 0.14s, color 0.14s;
+}
+
+.ob-done-secondary:hover {
+  border-color: var(--vz-accent);
+  color: var(--vz-accent);
+}
+
+/* ================================================================
+   RESPONSIVE
+   ================================================================ */
+
+@media (max-width: 640px) {
+  .ob-wrap {
+    padding: 24px 12px 64px;
+  }
+
+  .ob-header {
+    padding: 24px 20px 20px;
+  }
+
+  .ob-title {
+    font-size: 23px;
+  }
+
+  .ob-group {
+    padding: 20px 20px 0;
+  }
+
+  .ob-stage-grid {
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  }
+
+  .ob-footer {
+    padding: 20px 20px 24px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ob-footer-hint {
+    text-align: center;
+  }
+
+  .ob-continue {
+    justify-content: center;
+  }
+
+  .ob-errors {
+    padding: 0 20px;
+  }
+
+  .ob-done-card {
+    padding: 36px 24px 28px;
+  }
+
+  .ob-done-title {
+    font-size: 26px;
+  }
+}

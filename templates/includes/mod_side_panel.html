@@ -1,0 +1,242 @@
+{# Mod slide-in panel — included via _mod_nav.html on all mod pages #}
+<style>
+#vzp-overlay {
+  position: fixed; inset: 0; z-index: 9000;
+  background: rgba(0,0,0,.45);
+  opacity: 0; pointer-events: none;
+  transition: opacity .22s;
+}
+#vzp-overlay.vzp-open { opacity: 1; pointer-events: auto; }
+#vzp-panel {
+  position: fixed; top: 0; right: 0; bottom: 0;
+  width: min(740px, 100vw);
+  z-index: 9001;
+  background: var(--vz-surface);
+  border-left: 1px solid var(--vz-border);
+  box-shadow: -6px 0 40px rgba(0,0,0,.14);
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  transition: transform .28s cubic-bezier(.4,0,.2,1);
+}
+#vzp-panel.vzp-open { transform: translateX(0); }
+#vzp-header {
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: 8px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--vz-border);
+  background: var(--vz-surface);
+}
+#vzp-body { flex: 1; overflow-y: auto; }
+.vzp-loading {
+  padding: 60px 24px; text-align: center;
+  color: var(--vz-text-muted); font-size: 24px;
+}
+</style>
+
+<div id="vzp-overlay" onclick="ModPanel.close()"></div>
+<div id="vzp-panel">
+  <div id="vzp-header">
+    <button id="vzp-back" onclick="ModPanel.back()" title="Go back" style="
+      display:none; width:30px; height:30px; border-radius:var(--vz-radius-sm);
+      border:1px solid var(--vz-border); background:transparent;
+      color:var(--vz-text-muted); cursor:pointer; font-size:13px;
+      align-items:center; justify-content:center; flex-shrink:0;">
+      <i class="fa-solid fa-arrow-left"></i>
+    </button>
+    <div id="vzp-title" style="flex:1;font-size:15px;font-weight:700;color:var(--vz-text);
+         min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+    <a id="vzp-ext-link" href="#" target="_blank" title="Open full page" style="
+      display:none; width:30px; height:30px; border-radius:var(--vz-radius-sm);
+      border:1px solid var(--vz-border); background:transparent;
+      color:var(--vz-text-muted); cursor:pointer; font-size:12px;
+      align-items:center; justify-content:center; flex-shrink:0; text-decoration:none;">
+      <i class="fa-solid fa-arrow-up-right-from-square"></i>
+    </a>
+    <button onclick="ModPanel.close()" title="Close" style="
+      width:30px; height:30px; border-radius:50%;
+      border:1px solid var(--vz-border); background:transparent;
+      color:var(--vz-text-muted); cursor:pointer; font-size:13px;
+      display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+  <div id="vzp-body"></div>
+</div>
+
+<script>
+(function () {
+  var overlay = document.getElementById('vzp-overlay');
+  var panel   = document.getElementById('vzp-panel');
+  var bodyEl  = document.getElementById('vzp-body');
+  var titleEl = document.getElementById('vzp-title');
+  var backBtn = document.getElementById('vzp-back');
+  var extLink = document.getElementById('vzp-ext-link');
+
+  var _stack  = [];
+  var _isOpen = false;
+
+  function _show() {
+    if (_isOpen) return;
+    _isOpen = true;
+    overlay.classList.add('vzp-open');
+    panel.classList.add('vzp-open');
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', _onKey);
+  }
+
+  function _hide() {
+    _isOpen = false;
+    overlay.classList.remove('vzp-open');
+    panel.classList.remove('vzp-open');
+    document.body.style.overflow = '';
+    document.removeEventListener('keydown', _onKey);
+    setTimeout(function () {
+      _stack = [];
+      bodyEl.innerHTML = '';
+      _syncControls();
+    }, 300);
+  }
+
+  function _onKey(e) {
+    if (e.key === 'Escape') ModPanel.close();
+  }
+
+  function _syncControls() {
+    backBtn.style.display = _stack.length > 1 ? 'flex' : 'none';
+    if (_stack.length) {
+      extLink.href = _stack[_stack.length - 1].url;
+      extLink.style.display = 'flex';
+    } else {
+      extLink.style.display = 'none';
+    }
+  }
+
+  function _load(url, title) {
+    titleEl.textContent = title || '';
+    bodyEl.innerHTML = '<div class="vzp-loading"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+
+    fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      })
+      .then(function (html) {
+        bodyEl.innerHTML = html;
+        var t = bodyEl.querySelector('[data-panel-title]');
+        if (t) titleEl.textContent = t.getAttribute('data-panel-title');
+        _wireBody(bodyEl);
+      })
+      .catch(function () {
+        bodyEl.innerHTML = '<div style="padding:40px;text-align:center;color:var(--vz-danger);">'
+          + '<i class="fa-solid fa-circle-exclamation" style="font-size:28px;margin-bottom:12px;display:block;"></i>'
+          + 'Failed to load content.'
+          + '<br><button onclick="ModPanel.refresh()" class="mod-btn mod-btn--sm" style="margin-top:12px;">Retry</button></div>';
+      });
+  }
+
+  function _wireBody(root) {
+    // AJAX forms
+    root.querySelectorAll('[data-panel-form]').forEach(function (form) {
+      if (form._vzWired) return;
+      form._vzWired = true;
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btns = form.querySelectorAll('[type=submit]');
+        btns.forEach(function (b) { b.disabled = true; });
+
+        var fd = new FormData(form);
+        var csrf = (window.CSRF_TOKEN || fd.get('csrfmiddlewaretoken') || '');
+
+        fetch(form.action, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrf },
+          body: new URLSearchParams(fd),
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.ok) {
+            if (data.toast && typeof showToast === 'function') showToast(data.toast, data.toast_type || 'success');
+            document.dispatchEvent(new CustomEvent('mod-panel-action', { detail: data }));
+            if (data.close) { ModPanel.close(); return; }
+            if (data.refresh !== false) ModPanel.refresh();
+          } else {
+            btns.forEach(function (b) { b.disabled = false; });
+            var errEl = form.querySelector('.vzp-form-error');
+            if (errEl) { errEl.textContent = data.error || 'Action failed.'; errEl.style.display = 'block'; }
+            else if (typeof showToast === 'function') showToast(data.error || 'Action failed.', 'error');
+          }
+        })
+        .catch(function () {
+          btns.forEach(function (b) { b.disabled = false; });
+          if (typeof showToast === 'function') showToast('Request failed. Please try again.', 'error');
+        });
+      });
+    });
+
+    // data-panel-push links (drill deeper)
+    root.querySelectorAll('[data-panel-push]').forEach(function (el) {
+      if (el._vzWired) return;
+      el._vzWired = true;
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        ModPanel.push(el.getAttribute('data-panel-push'), el.getAttribute('data-panel-title') || '');
+      });
+    });
+
+    // Pagination links inside panel
+    root.querySelectorAll('.mod-pagination a').forEach(function (link) {
+      if (link._vzWired) return;
+      link._vzWired = true;
+      link.addEventListener('click', function (e) {
+        e.preventDefault();
+        var cur = _stack[_stack.length - 1];
+        var url = link.getAttribute('href');
+        _stack[_stack.length - 1] = { url: url, title: cur.title };
+        _load(url, cur.title);
+      });
+    });
+  }
+
+  // Global helper: confirm then submit a form by id
+  window.modPanelSubmit = function (formId, confirmOpts) {
+    var form = document.getElementById(formId);
+    if (!form) return;
+    function doSubmit() { form.requestSubmit ? form.requestSubmit() : form.submit(); }
+    if (confirmOpts && typeof window.vzConfirm === 'function') {
+      window.vzConfirm(confirmOpts, doSubmit);
+    } else {
+      doSubmit();
+    }
+  };
+
+  window.ModPanel = {
+    open: function (url, title) {
+      _stack = [{ url: url, title: title || '' }];
+      _syncControls();
+      _load(url, title);
+      _show();
+    },
+    push: function (url, title) {
+      _stack.push({ url: url, title: title || '' });
+      _syncControls();
+      _load(url, title);
+    },
+    back: function () {
+      if (_stack.length > 1) {
+        _stack.pop();
+        var prev = _stack[_stack.length - 1];
+        _syncControls();
+        _load(prev.url, prev.title);
+      } else {
+        ModPanel.close();
+      }
+    },
+    close: _hide,
+    refresh: function () {
+      if (!_stack.length) return;
+      var cur = _stack[_stack.length - 1];
+      _load(cur.url, cur.title);
+    },
+  };
+}());
+</script>

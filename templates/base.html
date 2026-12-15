@@ -1,0 +1,178 @@
+{% load static %}
+{% load filter %}
+<!DOCTYPE html>
+<html lang="en">
+{% include "includes/head.html" %}
+    {% block link %}{% endblock link %}
+    <title>{% block title %}WhatsNaija{% endblock title %}</title>
+</head>
+<body {% block body_attrs %}{% endblock %}>
+
+    {% include "includes/nav_topbar.html" %}
+
+    <main>
+        {% block content %}{% endblock content %}
+    </main>
+
+    {% include "includes/nav_bottom_bar.html" %}
+
+    {% block script %}{% endblock script %}
+
+    {% include "includes/scripts_base.html" %}
+
+    <!-- ── Confirm modal ─────────────────────────────────── -->
+    <div id="vz-confirm-overlay" aria-modal="true" role="dialog" aria-labelledby="vz-confirm-title"
+      style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);
+             align-items:center;justify-content:center;padding:20px;">
+      <div id="vz-confirm-box"
+        style="background:var(--vz-surface);border:1px solid var(--vz-border);
+               border-radius:var(--vz-radius);max-width:420px;width:100%;
+               box-shadow:0 8px 40px rgba(0,0,0,.22);overflow:hidden;">
+        <!-- Header -->
+        <div style="padding:18px 20px 0;display:flex;align-items:flex-start;gap:12px;">
+          <div id="vz-confirm-icon"
+            style="width:38px;height:38px;border-radius:var(--vz-radius-sm);flex-shrink:0;
+                   display:flex;align-items:center;justify-content:center;font-size:17px;">
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div id="vz-confirm-title"
+              style="font-size:15px;font-weight:700;color:var(--vz-text);margin-bottom:5px;"></div>
+            <div id="vz-confirm-body"
+              style="font-size:13px;color:var(--vz-text-muted);line-height:1.5;"></div>
+          </div>
+        </div>
+        <!-- Actions -->
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding:16px 20px;">
+          <button id="vz-confirm-cancel"
+            style="padding:8px 18px;border-radius:var(--vz-radius-sm);border:1px solid var(--vz-border);
+                   background:var(--vz-surface);color:var(--vz-text);font-size:13px;font-weight:600;
+                   cursor:pointer;font-family:var(--vz-font);transition:background .15s;">
+            Cancel
+          </button>
+          <button id="vz-confirm-ok"
+            style="padding:8px 18px;border-radius:var(--vz-radius-sm);border:none;
+                   font-size:13px;font-weight:700;cursor:pointer;
+                   font-family:var(--vz-font);transition:background .15s;">
+            Confirm
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+    (function () {
+      var overlay  = document.getElementById('vz-confirm-overlay');
+      var title    = document.getElementById('vz-confirm-title');
+      var body     = document.getElementById('vz-confirm-body');
+      var icon     = document.getElementById('vz-confirm-icon');
+      var btnOk    = document.getElementById('vz-confirm-ok');
+      var btnCancel= document.getElementById('vz-confirm-cancel');
+      var _resolve = null;
+
+      /* colour variants driven by data-confirm-type */
+      var VARIANTS = {
+        danger: {
+          iconBg: 'var(--vz-danger-bg)', iconColor: 'var(--vz-danger)',
+          iconClass: 'fa-solid fa-triangle-exclamation',
+          okBg: 'var(--vz-danger)', okColor: '#fff',
+          label: 'Confirm'
+        },
+        warn: {
+          iconBg: 'var(--vz-warning-bg)', iconColor: 'var(--vz-warning)',
+          iconClass: 'fa-solid fa-triangle-exclamation',
+          okBg: 'var(--vz-warning)', okColor: '#fff',
+          label: 'Continue'
+        },
+        success: {
+          iconBg: 'var(--vz-success-bg)', iconColor: 'var(--vz-success)',
+          iconClass: 'fa-solid fa-circle-check',
+          okBg: 'var(--vz-accent)', okColor: '#fff',
+          label: 'Confirm'
+        },
+        default: {
+          iconBg: 'var(--vz-bg-muted)', iconColor: 'var(--vz-text-muted)',
+          iconClass: 'fa-solid fa-circle-question',
+          okBg: 'var(--vz-accent)', okColor: '#fff',
+          label: 'Confirm'
+        }
+      };
+
+      function open(opts) {
+        var v = VARIANTS[opts.type] || VARIANTS.default;
+        title.textContent   = opts.title || 'Are you sure?';
+        body.textContent    = opts.body  || '';
+        icon.style.background = v.iconBg;
+        icon.innerHTML = '<i class="' + v.iconClass + '" style="color:' + v.iconColor + ';"></i>';
+        btnOk.style.background = v.okBg;
+        btnOk.style.color      = v.okColor;
+        btnOk.textContent      = opts.label || v.label;
+        overlay.style.display  = 'flex';
+        btnCancel.focus();
+      }
+
+      function close() {
+        overlay.style.display = 'none';
+        _resolve = null;
+      }
+
+      btnOk.addEventListener('click', function () {
+        var cb = _resolve;
+        close();
+        if (cb) cb();
+      });
+      btnCancel.addEventListener('click', close);
+      overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) close();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (overlay.style.display !== 'none' && e.key === 'Escape') close();
+      });
+
+      /* intercept any element with data-confirm */
+      document.addEventListener('click', function (e) {
+        var el = e.target.closest('[data-confirm]');
+        if (!el) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        var opts = {
+          title: el.dataset.confirmTitle || 'Are you sure?',
+          body:  el.dataset.confirm,
+          type:  el.dataset.confirmType  || 'default',
+          label: el.dataset.confirmLabel || null,
+        };
+
+        _resolve = function () {
+          /* submit nearest form, or follow href */
+          var form = el.closest('form') || (el.dataset.confirmForm
+                       ? document.getElementById(el.dataset.confirmForm)
+                       : null);
+          if (form) {
+            /* if the triggering element is a submit button, keep its name/value */
+            if (el.name && el.value) {
+              var hidden = document.createElement('input');
+              hidden.type  = 'hidden';
+              hidden.name  = el.name;
+              hidden.value = el.value;
+              form.appendChild(hidden);
+            }
+            form.submit();
+          } else if (el.href) {
+            window.location.href = el.href;
+          }
+        };
+
+        open(opts);
+      }, true);
+
+      /* Programmatic API — call from any page:
+         window.vzConfirm({ title, body, type, label }, callbackFn) */
+      window.vzConfirm = function (opts, cb) {
+        _resolve = cb || null;
+        open(opts);
+      };
+    })();
+    </script>
+
+</body>
+</html>

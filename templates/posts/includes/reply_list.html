@@ -1,0 +1,3 @@
+{% for reply in replies %}
+  {% include 'posts/includes/comment.html' with comment=reply user_likes=user_likes user_dislikes=user_dislikes depth=depth %}
+{% endfor %}

@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% load filter %}
+{% load static %}
+{% load humanize %}
+
+{% block link %}
+<link rel="stylesheet" href="{% static 'style/index.css' %}" />
+{% endblock link %}
+
+{% block title %}WhatsNaija — Nigerian Conversations{% endblock title %}
+
+{% block content %}
+
+{% if not request.user.is_authenticated %}
+<section class="guest-hero">
+  <div class="guest-hero-inner">
+    <div class="guest-hero-text">
+      <h1 class="guest-hero-heading">Every Naija story<br>has a stage.</h1>
+      <p class="guest-hero-sub">Share links, start debates, and build communities around what actually matters to Nigerians.</p>
+      {% if total_users or stage_count %}
+      <div class="guest-hero-stats">
+        {% if total_users %}<span>{{ total_users|intcomma }} members</span>{% endif %}
+        {% if total_users and stage_count %}<span class="guest-hero-sep">·</span>{% endif %}
+        {% if stage_count %}<span>{{ stage_count }} stages</span>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    <div class="guest-hero-actions">
+      <a href="{% url 'users:register' %}" class="guest-hero-btn-primary">Create Account</a>
+      <a href="{% url 'users:login' %}" class="guest-hero-btn-ghost">Log In</a>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<div class="page-wrapper" id="discussions">
+  <div class="content-wrap">
+
+    {# ── Left Column — community nav ── #}
+    <aside class="left-col" id="leftCol">
+      <button class="drawer-close-btn" id="drawerCloseBtn" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      {% if stages %}
+      <div class="side-box">
+        <div class="side-box-title"><i class="fa-solid fa-layer-group"></i> Stages</div>
+        <div class="side-box-body side-box-body--compact">
+          <ul class="other-stages-list">
+            {% for stage in stages|slice:":12" %}
+            <li>
+              <a href="/s/{{ stage.name }}">
+                {% stage_avatar stage "xs" %}
+                <span class="stage-mini-body">
+                  <span class="stage-mini-name">{% if stage.title %}{{ stage.title }}{% else %}{{ stage.name }}{% endif %}</span>
+                </span>
+                {% if stage.members_count %}<span class="stage-mini-count">{{ stage.members_count }}</span>{% endif %}
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+          <a href="{% url 'stages:communities' %}" class="stages-browse-link">Browse all stages →</a>
+      
+        </div>
+      </div>
+      {% endif %}
+    </aside>
+
+    {# ── Main Column ── #}
+    <div class="main-col">
+
+      {# New-user welcome nudge — shown when authenticated but not yet in any stage #}
+      {% if request.user.is_authenticated and not stages %}
+      <div class="welcome-nudge" id="welcomeNudge">
+        <div class="welcome-nudge-inner">
+          <div class="welcome-nudge-text">
+            <strong>Welcome to WhatsNaija.</strong>
+            <span>Join a Stage to build your feed and start talking.</span>
+          </div>
+          <a href="{% url 'stages:communities' %}" class="welcome-nudge-btn">
+            Browse Stages <i class="fa-solid fa-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+      {% endif %}
+
+      {# Mobile communities strip — shown when left-col collapses to drawer #}
+      {% if stages %}
+      <div class="mobile-communities" id="mobileCommunities">
+        <div class="mc-header"><span class="mc-title">Stages</span></div>
+        <div class="mc-scroll">
+          {% for stage in stages|slice:":8" %}
+          <a href="/s/{{ stage.name }}" class="mc-chip">
+            {% stage_avatar stage "xs" %}
+            <span class="mc-name">{% if stage.title %}{{ stage.title }}{% else %}{{ stage.name }}{% endif %}</span>
+          </a>
+          {% endfor %}
+        </div>
+        <a href="{% url 'stages:communities' %}" class="mc-browse-all">Browse all stages →</a>
+      </div>
+      {% endif %}
+
+      {# Sort bar #}
+      <nav class="sort-bar" aria-label="Sort posts">
+        <a href="{% url 'popular' %}" class="sort-tab{% if view_type == 'popular' %} active{% endif %}">
+          <i class="fa-solid fa-fire"></i>
+          <span class="sort-tab-label">Hot</span>
+
+        </a>
+        <a href="{% url 'newest' %}" class="sort-tab{% if view_type == 'newest' %} active{% endif %}">
+          <i class="fa-solid fa-clock"></i>
+          <span class="sort-tab-label">New</span>
+  
+        </a>
+        <a href="{% url 'top' %}" class="sort-tab{% if view_type == 'top' %} active{% endif %}">
+          <i class="fa-solid fa-arrow-trend-up"></i>
+          <span class="sort-tab-label">Top</span>
+        
+        </a>
+        <a href="{% url 'trending' %}" class="sort-tab{% if view_type == 'trending' %} active{% endif %}">
+          <i class="fa-solid fa-bolt"></i>
+          <span class="sort-tab-label">Rising</span>
+        
+        </a>
+      </nav>
+
+      {# Post feed #}
+      <div class="post-list">
+        {% for post in posts %}
+
+        <article class="post-row{% if forloop.counter <= 3 and view_type == 'popular' %} top-post{% endif %}{% if forloop.first and view_type == 'popular' %} featured{% endif %}"
+                 data-href="{% url 'posts:detail' post.slug %}">
+
+          {# Rank badge — hot view, top 3 only #}
+          {% if view_type == 'popular' and forloop.counter <= 3 %}
+          <span class="post-rank post-rank-{{ forloop.counter }}">{{ forloop.counter }}</span>
+          {% endif %}
+
+          <div class="post-main">
+            <div class="post-context">
+              <a href="/s/{{ post.stage.name }}" class="post-context-community">
+                {% stage_avatar post.stage "xs" "post-context-stage-img" %}
+                <span>{% if post.stage.title %}{{ post.stage.title }}{% else %}s/{{ post.stage.name }}{% endif %}</span>
+              </a>
+              <span class="post-context-sep">·</span>
+              <span class="post-context-time">{{ post.created_at|custom_timesince }}</span>
+            </div>
+
+            <div class="post-title-line">
+              <a href="{% url 'posts:detail' post.slug %}" class="post-title">{{ post.title }}</a>
+              {% if post.url %}
+              <a href="{{ post.url }}" class="post-domain-link" target="_blank" rel="noopener noreferrer" title="{{ post.url }}">
+                <img src="https://www.google.com/s2/favicons?domain={{ post.url|get_domain_from_url }}&sz=16"
+                     alt="" width="12" height="12" class="post-domain-favicon" loading="lazy">
+                {{ post.url|get_domain_from_url }}
+              </a>
+              {% endif %}
+            </div>
+
+            {% if post.body %}
+            <p class="post-snippet">{{ post.body|clean_excerpt:22 }}</p>
+            {% endif %}
+
+            <div class="post-meta-inline">
+              <span class="pmi-votes"><i class="fa-solid fa-arrow-up"></i> {{ post.like_count }}</span>
+              <span class="pmi-sep">·</span>
+              <a href="{% url 'posts:detail' post.slug %}#comments" class="pmi-comments">
+                <i class="fa-regular fa-comment"></i> {{ post.comment_count }} comment{{ post.comment_count|pluralize }}
+              </a>
+              {% if post.comment_count %}
+              <a href="{% url 'posts:detail' post.slug %}?comment_sort=new#comments" class="pmi-jump-last" title="Jump to latest reply" onclick="event.stopPropagation()"><i class="fa-solid fa-angles-right"></i></a>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if post.image_count or post.og_image %}
+          <div class="post-thumb">
+            {% if post.image_count %}
+            <img src="{{ post.images.first.image.url }}" alt="{{ post.title }}" class="thumb-img" loading="lazy">
+            {% else %}
+            <img src="{{ post.og_image }}" alt="{{ post.title }}" class="thumb-img" loading="lazy">
+            {% endif %}
+          </div>
+          {% endif %}
+
+        </article>
+
+
+        {% empty %}
+        <div class="empty-state">
+          <div class="empty-icon"><i class="fa-solid fa-pen-fancy"></i></div>
+          <h3>No discussions yet</h3>
+          <p>Be the first to start a conversation.</p>
+          {% if request.user.is_authenticated %}
+          <a href="{% url 'posts:create' %}" class="btn-primary"><i class="fa-solid fa-plus"></i> Create Post</a>
+          {% else %}
+          <a href="{% url 'users:register' %}" class="btn-primary">Join WhatsNaija</a>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      {# Pagination #}
+      {% if posts.has_other_pages %}
+      <nav class="pager" aria-label="Pagination">
+        {% if posts.has_previous %}
+        <a href="?page={{ posts.previous_page_number }}" class="pager-btn"><i class="fa-solid fa-chevron-left"></i></a>
+        {% endif %}
+        {% for page_num in posts.paginator.page_range %}
+          {% if page_num == posts.number %}
+          <span class="pager-num pager-num--current">{{ page_num }}</span>
+          {% elif page_num == 1 or page_num == posts.paginator.num_pages or page_num >= posts.number|add:"-2" and page_num <= posts.number|add:"2" %}
+          <a href="?page={{ page_num }}" class="pager-num">{{ page_num }}</a>
+          {% elif page_num == posts.number|add:"-3" or page_num == posts.number|add:"3" %}
+          <span class="pager-ellipsis">…</span>
+          {% endif %}
+        {% endfor %}
+        {% if posts.has_next %}
+        <a href="?page={{ posts.next_page_number }}" class="pager-btn"><i class="fa-solid fa-chevron-right"></i></a>
+        {% endif %}
+      </nav>
+      {% endif %}
+
+    </div>{# /main-col #}
+
+    {# ── Right Sidebar ── #}
+    <div class="side-col">
+
+      {% if not request.user.is_authenticated %}
+      <div class="side-box guest-join-box">
+        <div class="side-box-body">
+          {% if total_posts or total_users or stage_count %}
+          <div class="platform-stats">
+            {% if total_posts %}<div class="platform-stat"><strong>{{ total_posts|intcomma }}</strong><span>posts</span></div>{% endif %}
+            {% if total_users %}<div class="platform-stat"><strong>{{ total_users|intcomma }}</strong><span>members</span></div>{% endif %}
+            {% if stage_count %}<div class="platform-stat"><strong>{{ stage_count|intcomma }}</strong><span>stages</span></div>{% endif %}
+          </div>
+          {% endif %}
+          <div class="about-cta-group">
+            <a href="{% url 'users:register' %}" class="side-cta">Join the Conversation <i class="fa-solid fa-arrow-right"></i></a>
+            <a href="{% url 'users:login' %}" class="side-cta-login">Already a member? Log in</a>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if trending_stages %}
+      <div class="side-box trending-box">
+        <div class="side-box-title"><i class="fa-solid fa-fire"></i> Trending Now</div>
+        <div class="side-box-body trending-body">
+          {% for stage in trending_stages %}
+          <a href="/s/{{ stage.name }}" class="trending-tag sidebar-row">
+            {% stage_avatar stage "xs" %}
+            <span class="stage-mini-body">
+              <span class="trending-name">{{ stage.title }}</span>
+              <span class="trending-sub">s/{{ stage.name }}</span>
+            </span>
+            <span class="trending-badge">{{ stage.recent_post_count }} new</span>
+          </a>
+          {% endfor %}
+          <a href="{% url 'stages:communities' %}" class="side-see-all">See all stages →</a>
+        </div>
+      </div>
+      {% endif %}
+
+
+      {% if latest_users %}
+      <div class="side-box new-members-box">
+        <div class="side-box-title"><i class="fa-solid fa-user-plus"></i> New Members</div>
+        <div class="side-box-body new-members-body">
+          {% if new_member_count > 0 %}
+          <p class="nm-subtitle"><strong>{{ new_member_count }}</strong> member{{ new_member_count|pluralize }} joined this week</p>
+          {% endif %}
+          <ul class="nm-list">
+            {% for u in latest_users|slice:":5" %}
+            <li class="nm-item">
+              <a href="/{{ u.username }}" class="nm-user-link">
+                {% if u.profile.avatar %}
+                  <img src="{{ u.profile.avatar.url }}" alt="{{ u.username }}" class="nm-mini-av" />
+                {% else %}
+                  <span class="nm-mini-av nm-mini-av--letter" style="background:{{ u.username|avatar_color }}">{{ u.username|first|upper }}</span>
+                {% endif %}
+                <span class="nm-username">{{ u.username }}</span>
+              </a>
+              <span class="nm-joined">{{ u.date_joined|naturaltime }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+
+      {% include "includes/sidebar_footer.html" %}
+
+    </div>{# /side-col #}
+
+  </div>
+</div>
+<div class="left-col-overlay" id="leftColOverlay"></div>
+
+<script>
+(function() {
+  // Left-col drawer (mobile)
+  var col = document.getElementById('leftCol');
+  var overlay = document.getElementById('leftColOverlay');
+  var closeBtn = document.getElementById('drawerCloseBtn');
+  if (col && overlay) {
+    function closeDrawer() { col.classList.remove('open'); overlay.classList.remove('open'); }
+    overlay.addEventListener('click', closeDrawer);
+    if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+  }
+
+  // Post card click — navigate unless click was on a child link or button
+  document.querySelectorAll('.post-row[data-href]').forEach(function(card) {
+    card.addEventListener('click', function(e) {
+      if (!e.target.closest('a, button')) window.location.href = card.dataset.href;
+    });
+  });
+
+  // Native share — falls back to clipboard copy
+  document.querySelectorAll('.meta-share').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var url = location.origin + btn.dataset.url;
+      var title = btn.dataset.title || document.title;
+      if (navigator.share) {
+        navigator.share({ title: title, url: url }).catch(function(){});
+      } else {
+        navigator.clipboard.writeText(url).then(function() {
+          var icon = btn.querySelector('i');
+          if (icon) { icon.className = 'fa-solid fa-check'; setTimeout(function(){ icon.className = 'fa-solid fa-share-nodes'; }, 1500); }
+        }).catch(function(){});
+      }
+    });
+  });
+})();
+</script>
+
+{% endblock content %}

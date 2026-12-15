@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% load filter %}
+{% load static %}
+{% load humanize %}
+
+{% block link %}
+<link rel="stylesheet" href="{% static 'style/index.css' %}" />
+<link rel="stylesheet" href="{% static 'style/notifications.css' %}" />
+{% endblock link %}
+
+{% block title %}{% if unread_count %}({{ unread_count }}) {% endif %}Notifications — WhatsNaija{% endblock title %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="content-wrap">
+
+    <!-- ══ Main Column ══════════════════════════════════ -->
+    <div class="main-col">
+
+      <div class="notif-card">
+
+        <!-- Header -->
+        <div class="notif-header">
+          <div class="notif-header-icon" aria-hidden="true">
+            <i class="fa-solid fa-bell"></i>
+          </div>
+          <span class="notif-header-title">Notifications</span>
+          {% if unread_count %}
+          <span class="notif-unread-badge" id="notifBadge" aria-label="{{ unread_count }} unread">{{ unread_count }}</span>
+          <button class="notif-mark-all" id="markAllRead"
+                  aria-label="Mark all notifications as read"
+                  title="Mark all as read">
+            <i class="fa-solid fa-check-double" aria-hidden="true"></i>
+            <span>Mark all read</span>
+          </button>
+          {% endif %}
+        </div>
+
+        <!-- "New since you loaded" banner (shown by polling JS) -->
+        <div id="notifNewBanner" class="notif-new-banner" hidden role="status">
+          <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
+          <span id="notifNewBannerText">New notifications — click to refresh</span>
+        </div>
+
+        {% if notifications %}
+        <!-- Filter tabs -->
+        <div class="notif-tabs" id="notifTabs" role="tablist" aria-label="Filter notifications">
+          <button class="notif-tab" role="tab" aria-selected="true" data-filter="all">
+            All
+            <span class="notif-tab-count">{{ notifications|length }}</span>
+          </button>
+          <button class="notif-tab" role="tab" aria-selected="false" data-filter="like">
+            <i class="fa-solid fa-thumbs-up" aria-hidden="true"></i> Likes
+            {% if type_counts.like %}<span class="notif-tab-count">{{ type_counts.like }}</span>{% endif %}
+          </button>
+          <button class="notif-tab" role="tab" aria-selected="false" data-filter="comment">
+            <i class="fa-regular fa-comment" aria-hidden="true"></i> Comments
+            {% if type_counts.comment %}<span class="notif-tab-count">{{ type_counts.comment }}</span>{% endif %}
+          </button>
+          <button class="notif-tab" role="tab" aria-selected="false" data-filter="reply">
+            <i class="fa-solid fa-reply" aria-hidden="true"></i> Replies
+            {% if type_counts.reply %}<span class="notif-tab-count">{{ type_counts.reply }}</span>{% endif %}
+          </button>
+          <button class="notif-tab" role="tab" aria-selected="false" data-filter="follow">
+            <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Follows
+            {% if type_counts.follow %}<span class="notif-tab-count">{{ type_counts.follow }}</span>{% endif %}
+          </button>
+          <button class="notif-tab" role="tab" aria-selected="false" data-filter="mention">
+            <i class="fa-solid fa-at" aria-hidden="true"></i> Mentions
+            {% if type_counts.mention %}<span class="notif-tab-count">{{ type_counts.mention }}</span>{% endif %}
+          </button>
+        </div>
+
+        <!-- Filter empty state (shown via JS) -->
+        <div id="notifFilterEmpty" class="notif-filter-empty" aria-live="polite">
+          <div class="notif-filter-empty-icon" aria-hidden="true"><i class="fa-regular fa-folder-open"></i></div>
+          <span>No <span id="notifFilterEmptyLabel">notifications</span> yet</span>
+        </div>
+
+        <!-- List -->
+        <div id="notifList" role="list" aria-label="Notifications">
+          {% for notif in notifications %}
+          <a href="{{ notif.link|default:'#' }}"
+             class="notif-row {% if not notif.is_read %}notif-row--unread{% endif %}"
+             data-type="{{ notif.notification_type }}"
+             data-id="{{ notif.id }}"
+             role="listitem"
+             aria-label="{% if notif.sender %}{{ notif.sender.username }}: {% endif %}{{ notif.text }}{% if not notif.is_read %} (unread){% endif %}">
+
+            <!-- Avatar + type icon -->
+            <div class="notif-avatar-wrap" aria-hidden="true">
+              <div class="notif-avatar" {% if notif.sender and not notif.sender.profile.avatar %}style="background:{{ notif.sender.username|avatar_color }}"{% endif %}>
+                {% if notif.sender and notif.sender.profile.avatar %}
+                <img src="{{ notif.sender.profile.avatar.url }}" alt="" />
+                {% elif notif.sender %}
+                {{ notif.sender.username|first|upper }}
+                {% else %}
+                <i class="fa-solid fa-bell" style="font-size:14px;"></i>
+                {% endif %}
+              </div>
+              <span class="notif-type-dot notif-type-dot--{{ notif.notification_type }}">
+                {% if notif.notification_type == 'like' %}<i class="fa-solid fa-thumbs-up"></i>
+                {% elif notif.notification_type == 'comment' %}<i class="fa-regular fa-comment"></i>
+                {% elif notif.notification_type == 'reply' %}<i class="fa-solid fa-reply"></i>
+                {% elif notif.notification_type == 'follow' %}<i class="fa-solid fa-user-plus"></i>
+                {% elif notif.notification_type == 'message' %}<i class="fa-solid fa-envelope"></i>
+                {% elif notif.notification_type == 'mention' %}<i class="fa-solid fa-at"></i>
+                {% else %}<i class="fa-solid fa-bell"></i>{% endif %}
+              </span>
+            </div>
+
+            <!-- Text + time -->
+            <div class="notif-row-body">
+              <div class="notif-row-text">
+                {% if notif.sender %}<span class="notif-actor">{{ notif.sender.username }}</span> {{ notif.text|strip_sender:notif.sender.username }}{% else %}{{ notif.text }}{% endif %}
+              </div>
+              <time class="notif-row-time"
+                    datetime="{{ notif.created_at|date:'c' }}"
+                    title="{{ notif.created_at|date:'N j, Y, g:i a' }}">{{ notif.created_at|naturaltime }}</time>
+            </div>
+
+            {% if not notif.is_read %}
+            <span class="notif-unread-dot" aria-hidden="true"></span>
+            {% endif %}
+
+          </a>
+          {% endfor %}
+        </div><!-- /#notifList -->
+
+        {% else %}
+        <div class="notif-empty" role="status">
+          <div class="notif-empty-icon" aria-hidden="true"><i class="fa-regular fa-bell-slash"></i></div>
+          <h4>No notifications yet</h4>
+          <p>When someone likes, comments, or follows you, it'll show up here.</p>
+        </div>
+        {% endif %}
+
+      </div><!-- /.notif-card -->
+
+    </div><!-- /.main-col -->
+
+    <!-- ══ Sidebar ══════════════════════════════════════ -->
+    <div class="side-col">
+
+      {% if stages %}
+      <div class="side-box">
+        <div class="side-box-title"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Stages</div>
+        <div class="side-box-body" style="padding: 6px;">
+          <ul class="other-stages-list">
+            {% for stage in stages %}
+            <li>
+              <a href="/s/{{ stage.name }}">
+                {% stage_avatar stage "xs" %}
+                <span class="stage-mini-body">
+                  <span class="stage-mini-name">{% if stage.title %}{{ stage.title }}{% else %}{{ stage.name }}{% endif %}</span>
+                  <span class="stage-mini-slug">{{ stage.name }}</span>
+                </span>
+                {% if stage.members_count %}<span class="stage-mini-count">{{ stage.members_count }}</span>{% endif %}
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+
+      {% include "includes/sidebar_footer.html" %}
+
+    </div><!-- /.side-col -->
+
+  </div>
+</div>
+
+{% if notifications %}
+<script id="notif-page-data" type="application/json">
+{"unreadCount": {{ unread_count|default:0 }}, "countUrl": "{% url 'users:notifications_count' %}", "markAllUrl": "{% url 'users:mark_all_read' %}"}
+</script>
+{% endif %}
+
+<script>
+(function () {
+  var notifPageData = document.getElementById('notif-page-data');
+  var PAGE = notifPageData ? JSON.parse(notifPageData.textContent) : {};
+  var tabs       = document.querySelectorAll('.notif-tab');
+  var rows       = document.querySelectorAll('#notifList .notif-row');
+  var filterEmpty = document.getElementById('notifFilterEmpty');
+  var filterEmptyLabel = document.getElementById('notifFilterEmptyLabel');
+  var TAB_LABELS = { like:'likes', comment:'comments', reply:'replies', follow:'follows', mention:'mentions' };
+
+  /* ── Tab filter ───────────────────────────── */
+  function applyFilter(filter) {
+    var visible = 0;
+    rows.forEach(function (row) {
+      var hidden = filter !== 'all' && row.dataset.type !== filter;
+      row.classList.toggle('notif-row--hidden', hidden);
+      if (!hidden) visible++;
+    });
+    if (filterEmpty) {
+      filterEmpty.classList.toggle('visible', visible === 0);
+      if (filterEmptyLabel) {
+        filterEmptyLabel.textContent = TAB_LABELS[filter] || 'notifications';
+      }
+    }
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      tabs.forEach(function (t) { t.setAttribute('aria-selected', 'false'); });
+      this.setAttribute('aria-selected', 'true');
+      applyFilter(this.dataset.filter);
+    });
+    tab.addEventListener('keydown', function (e) {
+      var idx = Array.from(tabs).indexOf(this);
+      if (e.key === 'ArrowRight') { tabs[(idx + 1) % tabs.length].focus(); e.preventDefault(); }
+      if (e.key === 'ArrowLeft')  { tabs[(idx - 1 + tabs.length) % tabs.length].focus(); e.preventDefault(); }
+    });
+  });
+
+  /* ── Mark all as read ─────────────────────── */
+  var markBtn = document.getElementById('markAllRead');
+  if (markBtn) {
+    markBtn.addEventListener('click', function () {
+      var btn = this;
+      btn.classList.add('notif-mark-all--loading');
+      fetch(PAGE.markAllUrl || '', {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '',
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.ok) {
+            document.querySelectorAll('.notif-row--unread').forEach(function (el) {
+              el.classList.remove('notif-row--unread');
+              el.setAttribute('aria-label', (el.getAttribute('aria-label') || '').replace(' (unread)', ''));
+            });
+            document.querySelectorAll('.notif-unread-dot').forEach(function (el) { el.remove(); });
+            var badge = document.getElementById('notifBadge');
+            if (badge) badge.classList.add('notif-unread-badge--hidden');
+            /* clear all type-tab counts */
+            document.querySelectorAll('.notif-tab-count').forEach(function (el) { el.style.display = 'none'; });
+            btn.innerHTML = '<i class="fa-solid fa-check-double" aria-hidden="true"></i> <span>Done</span>';
+            btn.classList.remove('notif-mark-all--loading');
+            btn.classList.add('notif-mark-all--done');
+            /* update page title */
+            document.title = 'Notifications — WhatsNaija';
+          }
+        })
+        .catch(function () { btn.classList.remove('notif-mark-all--loading'); });
+    });
+  }
+
+  /* ── Poll for new notifications ────────────── */
+  if (PAGE.countUrl) {
+    var pollDelay  = 20000;
+    var knownCount = PAGE.unreadCount || 0;
+    var pollUrl    = PAGE.countUrl;
+    var banner     = document.getElementById('notifNewBanner');
+    var bannerText = document.getElementById('notifNewBannerText');
+
+    if (banner) {
+      banner.addEventListener('click', function () { location.reload(); });
+    }
+
+    function pollNotifs() {
+      fetch(pollUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          var freshCount = data.count || 0;
+          if (freshCount > knownCount && banner) {
+            var diff = freshCount - knownCount;
+            bannerText.textContent = diff + ' new notification' + (diff > 1 ? 's' : '') + ' — click to refresh';
+            banner.removeAttribute('hidden');
+          }
+          pollDelay = Math.min(pollDelay * 1.5, 90000);
+          setTimeout(pollNotifs, pollDelay);
+        })
+        .catch(function () {
+          pollDelay = Math.min(pollDelay * 2, 90000);
+          setTimeout(pollNotifs, pollDelay);
+        });
+    }
+
+    setTimeout(pollNotifs, pollDelay);
+  }
+})();
+</script>
+{% endblock content %}

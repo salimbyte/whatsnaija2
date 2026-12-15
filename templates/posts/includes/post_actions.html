@@ -1,0 +1,55 @@
+<!-- Post Actions bar: vote + comment jump + share + overflow menu -->
+<div class="post-actions-bar">
+  <div class="vote-btns">
+    <button type="button" id="likebtn" class="vote-btn vote-btn--up {% if is_liked %}active{% endif %}" title="Upvote" data-post-id="{{post.id}}" data-post-slug="{{post.slug}}" aria-label="Upvote this post">
+      <i class="fa-solid fa-arrow-up"></i>
+      <span class="like-count">{{post.total_likes}}</span>
+    </button>
+    <button type="button" id="dislikebtn" class="vote-btn vote-btn--down {% if is_disliked %}active{% endif %}" title="Downvote" data-post-id="{{post.id}}" data-post-slug="{{post.slug}}" aria-label="Downvote this post">
+      <i class="fa-solid fa-arrow-down"></i>
+      <span class="dislike-count"{% if not post.total_dislikes %} style="display:none"{% endif %}>{{post.total_dislikes}}</span>
+    </button>
+  </div>
+
+  <button type="button" class="comment-jump-btn" aria-label="Focus comment editor" title="Comment">
+    <i class="fa-regular fa-comment"></i>
+    {% if comment_count %}<span class="comment-jump-count">{{comment_count}}</span>{% endif %}
+  </button>
+
+  <div class="share-menu" id="share-menu">
+    <button type="button" class="share-btn" id="share-btn" onclick="toggleShareMenu()" title="Share" aria-label="Share this post">
+      <i class="fa-solid fa-share-nodes"></i>
+      <span class="share-btn-label">Share</span>
+    </button>
+    <div class="share-dropdown" id="share-dropdown">
+      <div class="sheet-label-row">
+        <span class="sheet-label">Share</span>
+        <button type="button" class="sheet-close-btn" onclick="toggleShareMenu()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <button type="button" class="overflow-item" onclick="copyPostLink(this); toggleShareMenu()">
+        <i class="fa-solid fa-link"></i> Copy Link
+      </button>
+      <a href="https://twitter.com/intent/tweet?url={{ request.build_absolute_uri }}&text={{ post.title|urlencode }}" target="_blank" rel="noopener" class="overflow-item">
+        <i class="fa-brands fa-x-twitter"></i> Share on X
+      </a>
+      <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri }}" target="_blank" rel="noopener" class="overflow-item">
+        <i class="fa-brands fa-facebook"></i> Share on Facebook
+      </a>
+      <a href="https://wa.me/?text={{ post.title|urlencode }}%20{{ request.build_absolute_uri }}" target="_blank" rel="noopener" class="overflow-item">
+        <i class="fa-brands fa-whatsapp"></i> Share on WhatsApp
+      </a>
+    </div>
+  </div>
+
+  {% if user.is_authenticated %}
+  <button type="button" id="follow-post-btn"
+    class="follow-post-btn{% if is_following %} active{% endif %}"
+    onclick="togglePostFollow()"
+    title="{% if is_following %}Unfollow post{% else %}Follow post{% endif %}"
+    aria-label="{% if is_following %}Unfollow post{% else %}Follow post{% endif %}"
+    aria-pressed="{{ is_following|yesno:'true,false' }}">
+    <i class="fa-{% if is_following %}solid{% else %}regular{% endif %} fa-bell"></i>
+    <span class="follow-post-label">{% if is_following %}Following{% else %}Follow{% endif %}</span>
+  </button>
+  {% endif %}
+</div>

@@ -1,0 +1,17 @@
+# Environment / secrets
+.env
+
+# Virtual environments
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Django collected static output
+static_root/
+
+# Editor / OS
+.DS_Store

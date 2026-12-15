@@ -1,0 +1,1866 @@
+.guest-hero {
+  background: var(--vz-accent);
+  border-bottom: none;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Diagonal stripe texture — subtle, not decorative noise */
+.guest-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      -52deg,
+      transparent,
+      transparent 48px,
+      rgba(255, 255, 255, 0.025) 48px,
+      rgba(255, 255, 255, 0.025) 49px
+    );
+  pointer-events: none;
+}
+
+/* Gold bottom rule — ties to the topbar accent */
+.guest-hero::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(196, 122, 10, 0.5) 30%, rgba(196, 122, 10, 0.5) 70%, transparent);
+}
+
+.guest-hero-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 52px var(--sp-5) 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 48px;
+  position: relative;
+}
+
+.guest-hero-heading {
+  font-family: var(--vz-font-heading);
+  font-size: 46px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -1.8px;
+  line-height: 1.0;
+  margin: 0 0 14px;
+}
+
+.guest-hero-sub {
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.72);
+  margin: 0 0 18px;
+  line-height: 1.6;
+  max-width: 420px;
+  font-weight: 400;
+}
+
+.guest-hero-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.guest-hero-sep {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.guest-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.guest-hero-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  padding: 11px 26px;
+  background: #fff;
+  color: var(--vz-accent);
+  font-size: 13px;
+  font-weight: 800;
+  border-radius: var(--vz-radius-xs);
+  text-decoration: none;
+  letter-spacing: 0.01em;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.guest-hero-btn-primary:hover {
+  background: #f5efe4;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  text-decoration: none;
+}
+
+.guest-hero-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  padding: 11px 22px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--vz-radius-xs);
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.guest-hero-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.45);
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .guest-hero-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 32px var(--sp-4) 36px;
+  }
+
+  .guest-hero-heading {
+    font-size: 34px;
+    letter-spacing: -1.2px;
+  }
+
+  .guest-hero-sub {
+    margin-bottom: 12px;
+  }
+
+  .guest-hero-actions {
+    width: 100%;
+  }
+
+  .guest-hero-btn-primary {
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .guest-hero-btn-ghost {
+    min-height: 44px;
+    justify-content: center;
+  }
+}
+
+
+.page-wrapper:has(.left-col) {
+  max-width: 1200px;
+}
+
+/* Switch content-wrap to CSS grid for the 3-col index layout.
+   components.css provides the default flex (2-col) for all other pages.
+   Both sidebars: 220px each (symmetric). Gap: 20px.
+   Result: ~760px for the main column within the 1280px budget. */
+.content-wrap:has(.left-col) {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 220px minmax(0, 1fr) 220px;
+}
+
+/* Let the grid track control side-col width (overrides the 290px in components.css) */
+.content-wrap:has(.left-col) .side-col {
+  width: auto;
+}
+
+/* ========================================
+   LEFT COLUMN — Communities Navigation
+   ======================================== */
+
+.left-col {
+  position: sticky;
+  top: 76px;
+  align-self: flex-start;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.left-col::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tighter community list inside the narrow left column */
+.left-col .other-stages-list li a {
+  gap: 8px;
+}
+.left-col .stage-mini-name {
+  font-size: 13px;
+}
+.left-col .vz-av--xs {
+  width: 28px;
+  height: 28px;
+  font-size: 10px;
+}
+
+/* Drawer close button — hidden on desktop */
+.drawer-close-btn {
+  display: none;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--vz-radius-sm);
+  border: 1px solid var(--vz-border-light);
+  background: var(--vz-surface);
+  color: var(--vz-text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.12s;
+  z-index: 1;
+}
+
+.drawer-close-btn:hover {
+  background: var(--vz-bg);
+  color: var(--vz-text);
+}
+
+/* Drawer overlay — hidden on desktop */
+.left-col-overlay {
+  display: none;
+}
+
+
+/* ========================================
+   MOBILE COMMUNITIES STRIP (above the grid)
+   ======================================== */
+
+/* Hidden on desktop — left column sidebar is used instead */
+.mobile-communities {
+  display: none;
+  background: var(--vz-surface);
+  border: 1px solid var(--vz-border);
+  border-radius: var(--vz-radius);
+  margin-bottom: 12px;
+  overflow: hidden;
+  box-shadow: var(--vz-shadow-xs);
+}
+
+.mc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 14px 11px;
+  border-bottom: 1px solid var(--vz-border-light);
+}
+
+.mc-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--vz-text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.mc-browse-all {
+  display: block;
+  text-align: center;
+  padding: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vz-accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mc-browse-all:hover {
+  text-decoration: underline;
+}
+
+.mc-scroll {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: stretch;
+  gap: 10px;
+  padding: 10px 12px 12px;
+}
+
+.mc-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 4px;
+  background: var(--vz-bg);
+  border: 1.5px solid var(--vz-border);
+  border-radius: var(--vz-radius-sm);
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+  color: var(--vz-text);
+  text-align: center;
+  height: 89px;
+}
+
+.mc-chip:hover {
+  text-decoration: none;
+  background: var(--vz-accent-soft);
+  border-color: var(--vz-accent);
+}
+
+.mc-chip:active {
+  opacity: 0.8;
+}
+
+.mc-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--vz-radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.mc-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--vz-text);
+  line-height: 1.25;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+.mc-name--sm { font-size: 10.5px; }
+.mc-name--xs { font-size: 9.5px; }
+
+
+/* ========================================
+   SORT BAR EXTENSIONS
+   ======================================== */
+
+/* ========================================
+   POST LIST
+   ======================================== */
+
+/* Top post in popular view — editorial lead + gold trophy signal */
+.post-row.highlight {
+  background: rgba(212, 160, 23, 0.04);
+  padding: 20px 24px;
+}
+
+.post-row.highlight:hover {
+  background: rgba(212, 160, 23, 0.07);
+}
+
+/* Posts 2–3 in hot view: subtle gold warmth (rank 1 / .highlight gets full treatment above) */
+.post-row.top-post:not(.highlight) {
+  background: rgba(212, 160, 23, 0.02);
+}
+
+.post-row.top-post:not(.highlight):hover {
+  background: rgba(212, 160, 23, 0.05);
+}
+
+.post-rank-1 { color: var(--vz-gold); font-weight: 800; }  /* Gold   */
+.post-rank-2 { color: #A8A9B2;        font-weight: 800; }  /* Silver */
+.post-rank-3 { color: var(--vz-terra); font-weight: 800; } /* Bronze */
+
+.post-row.highlight .post-title {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+  color: var(--vz-text);
+}
+
+/* Lead post excerpt — visually dominant */
+.post-row.highlight .post-snippet {
+  color: var(--vz-text-secondary);
+}
+
+/* --- Minimal inline post meta --- */
+.post-meta-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--vz-text-muted);
+}
+
+.pmi-votes {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.pmi-votes i {
+  color: var(--vz-accent);
+  font-size: 11px;
+}
+
+.pmi-sep {
+  opacity: 0.4;
+}
+
+.pmi-comments {
+  color: var(--vz-text-muted);
+  text-decoration: none;
+}
+
+.pmi-comments:hover {
+  color: var(--vz-text);
+}
+
+.pmi-jump-last {
+  display: inline-flex;
+  align-items: center;
+  color: var(--vz-text-faint);
+  font-size: 11px;
+  text-decoration: none;
+  padding: 0 2px;
+  transition: color 0.12s;
+}
+.pmi-jump-last:hover { color: var(--vz-accent); }
+
+/* --- Thumbnail --- */
+/* Invisible spacer — keeps column alignment in popular view when no image */
+.post-thumb--placeholder {
+  background: transparent;
+}
+
+/* --- Post Content --- */
+/* --- Meta Row --- */
+/* Stage pill — pill shape to match stage-chip and all other tags on the platform */
+.stage-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--vz-accent);
+  background: rgba(12, 75, 51, 0.08);
+  padding: 2px 8px;
+  border-radius: var(--vz-radius-full);
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+  letter-spacing: 0.2px;
+}
+
+.stage-tag:hover {
+  background: rgba(12, 75, 51, 0.14);
+  color: var(--vz-accent-hover);
+  text-decoration: underline;
+}
+
+
+.mod-icon {
+  font-size: 10px;
+  color: var(--vz-accent);
+  margin-left: 2px;
+}
+
+/* ========================================
+   COMPOSE STRIP — Quick post creation (authenticated)
+   Defined in INDEX REDESIGN section below. Placeholder kept for section order.
+   ======================================== */
+
+/* (styles moved to the INDEX REDESIGN block at bottom — no duplication) */
+
+
+/* ========================================
+   EMPTY STATE
+   ======================================== */
+
+/* ========================================
+   PAGINATION
+   ======================================== */
+
+
+.pager-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: var(--vz-radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vz-text-secondary);
+  background: var(--vz-surface);
+  border: 1px solid var(--vz-border);
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.pager-num:hover {
+  background: var(--vz-accent-soft);
+  color: var(--vz-accent);
+  text-decoration: none;
+}
+
+.pager-num--current {
+  background: var(--vz-accent);
+  color: #fff;
+  border-color: var(--vz-accent);
+  cursor: default;
+}
+
+.pager-ellipsis {
+  color: var(--vz-text-faint);
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 34px;
+}
+
+
+/* ========================================
+   SIDEBAR
+   ======================================== */
+
+/* --- User Card --- */
+
+.user-card {
+  position: relative;
+}
+
+.user-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 6px;
+}
+
+.user-card-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--vz-radius-sm);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.user-card-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.user-card-avatar .avatar-letter {
+  font-size: 16px;
+}
+
+.user-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.user-card-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--vz-text);
+  text-decoration: none;
+  display: block;
+  line-height: 1.3;
+}
+
+.user-card-name:hover {
+  color: var(--vz-accent);
+  text-decoration: none;
+}
+
+.user-card-label {
+  font-size: 11px;
+  color: var(--vz-text-faint);
+  font-weight: 500;
+  display: block;
+  margin-top: 1px;
+}
+
+.user-card-stats {
+  display: flex;
+  padding: 6px 14px;
+  border-top: 1px solid var(--vz-border-light);
+}
+
+.user-card-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.user-card-stat strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--vz-text);
+  letter-spacing: -0.3px;
+}
+
+.user-card-stat span {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--vz-text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.user-card-actions {
+  display: flex;
+  gap: var(--sp-2);
+  padding: 6px 14px 10px;
+}
+
+.user-action-primary {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 0;
+  border-radius: var(--vz-radius-full);
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--vz-font);
+  background: var(--vz-accent);
+  color: #fff;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.user-action-primary:hover {
+  background: var(--vz-accent-hover);
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(12, 75, 51, 0.2);
+}
+
+.user-action-primary i {
+  font-size: 11px;
+}
+
+.user-card-actions > a:not(.user-action-primary) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--vz-radius-full);
+  border: 1px solid var(--vz-border);
+  color: var(--vz-text-muted);
+  text-decoration: none;
+  transition: all 0.15s ease;
+  font-size: 13px;
+}
+
+.user-card-actions > a:not(.user-action-primary):hover {
+  background: var(--vz-surface-hover);
+  color: var(--vz-text);
+  border-color: var(--vz-border);
+  text-decoration: none;
+}
+
+
+/* --- Guest Join Box (lean sidebar CTA replacing about-box) --- */
+
+.guest-join-box .side-box-body {
+  padding: 12px 14px 14px;
+}
+
+.guest-join-box .platform-stats {
+  border-top: none;
+  padding-top: 0;
+  margin-bottom: 12px;
+}
+
+/* --- Platform Identity / About Box --- */
+
+.about-box .side-box-head {
+  background: var(--vz-accent);
+  padding: 10px 14px;
+}
+
+.about-head-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.side-brand {
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.4px;
+}
+
+.side-tagline {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 0.2px;
+}
+
+.about-desc {
+  font-size: 12px;
+  color: var(--vz-text-secondary);
+  line-height: 1.5;
+  margin: 0 0 10px !important;
+}
+
+.platform-stats {
+  display: flex;
+  gap: 0;
+  margin-bottom: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--vz-border-light);
+  border-bottom: 1px solid var(--vz-border-light);
+}
+
+.platform-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.platform-stat strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--vz-text);
+  letter-spacing: -0.3px;
+}
+
+.platform-stat span {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--vz-text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.side-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 0;
+  border-radius: var(--vz-radius-full);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--vz-font);
+  background: var(--vz-accent);
+  color: #fff;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.side-cta:hover {
+  background: var(--vz-accent-hover);
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(12, 75, 51, 0.25);
+}
+
+.side-cta i {
+  font-size: 11px;
+  transition: transform 0.2s ease;
+}
+
+.side-cta:hover i {
+  transform: translateX(2px);
+}
+
+
+/* --- Trending Now --- */
+
+.trending-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 4px var(--sp-3);
+}
+
+/* .trending-tag extends .sidebar-row (defined in base.css) */
+.trending-tag {
+  justify-content: space-between;
+}
+
+.trending-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--vz-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.trending-sub {
+  font-size: 11px;
+  color: var(--vz-text-faint);
+  font-weight: 500;
+}
+
+.trending-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--vz-accent);
+  background: var(--vz-accent-soft);
+  padding: 3px 8px;
+  border-radius: var(--vz-radius-full);
+  border: 1px solid var(--vz-accent-glow);
+  letter-spacing: 0.1px;
+}
+
+
+/* --- Communities Grid --- */
+
+
+.chip-count {
+  margin-left: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--vz-text-faint);
+  background: rgba(0,0,0,0.06);
+  padding: 1px 5px;
+  border-radius: var(--vz-radius-full);
+  line-height: 1.5;
+}
+
+
+/* --- Post Card Action Buttons (save / share / whatsapp) --- */
+
+.meta-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.meta-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--vz-radius-sm);
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--vz-text-faint);
+  text-decoration: none;
+  transition: background 0.12s, color 0.12s;
+  font-family: inherit;
+}
+
+.meta-action-btn:hover {
+  background: var(--vz-bg-muted);
+  color: var(--vz-text-muted);
+  text-decoration: none;
+}
+
+.meta-save:hover { color: var(--vz-accent); }
+.meta-whatsapp:hover { color: #25d366; }
+.meta-share:hover { color: var(--vz-accent); }
+
+/* On very small phones, hide WhatsApp (space) */
+@media (max-width: 380px) {
+  .meta-whatsapp { display: none; }
+}
+
+
+
+/* ========================================
+   NEW MEMBERS WIDGET
+   ======================================== */
+
+.new-members-body {
+  padding: 12px 14px 14px;
+}
+
+.nm-subtitle {
+  font-size: 12px;
+  color: var(--vz-text-muted);
+  margin: 0 0 10px;
+  line-height: 1.4;
+}
+
+.nm-subtitle strong {
+  color: var(--vz-accent);
+  font-weight: 700;
+}
+
+/* Member list */
+.nm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.nm-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 6px 6px;
+  border-radius: var(--vz-radius-sm);
+  transition: background 0.12s;
+}
+.nm-item:hover { background: var(--vz-surface-hover); }
+
+.nm-user-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  min-width: 0;
+  width: 100%;
+}
+
+.nm-mini-av {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1.5px solid var(--vz-border-light);
+}
+
+.nm-mini-av--letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: #fff;
+  user-select: none;
+  text-transform: uppercase;
+}
+
+.nm-username {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--vz-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.12s;
+}
+
+.nm-user-link:hover .nm-username { color: var(--vz-accent); }
+
+.nm-joined {
+  font-size: 10px;
+  color: var(--vz-text-faint);
+  white-space: nowrap;
+  padding-left: 29px; /* 22px avatar + 7px gap — aligns under the username */
+}
+
+/* --- Side Footer --- */
+
+/* ========================================
+   RESPONSIVE
+   ======================================== */
+
+/* ── ≤ 1100px: collapse left column to drawer ── */
+@media (max-width: 1100px) {
+  /* left-col becomes a fixed overlay drawer — revert content-wrap to flex
+     so main-col + side-col behave normally (components.css flex takes over) */
+  .content-wrap:has(.left-col) {
+    display: flex;
+  }
+  .content-wrap:has(.left-col) .side-col {
+    width: 290px;
+  }
+
+  /* Show mobile communities strip — standalone card */
+  .mobile-communities {
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  /* Show drawer close button */
+  .drawer-close-btn {
+    display: flex;
+  }
+
+  /* Left column becomes a slide-in drawer */
+  .left-col {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 240px;
+    z-index: 1000;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    background: var(--vz-bg);
+    overflow-y: auto;
+    padding-top: 60px;
+  }
+
+  .left-col.open {
+    transform: translateX(0);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
+  }
+
+  .left-col-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    z-index: 999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .left-col-overlay.open {
+    display: block;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* ── ≤ 860px: collapse right sidebar below main ── */
+/* components.css handles flex-direction: column for .content-wrap at this breakpoint */
+@media (max-width: 860px) {
+  /* Hide items redundant below the feed */
+  .user-card          { display: none; }
+  .about-box          { display: none; }
+  .post-domain-link   { display: none; }
+
+  /* New Members widget is stranded below all posts — not worth scrolling to */
+  .new-members-box    { display: none; }
+  /* Sidebar footer also stranded — links available in nav drawer */
+  .side-footer        { display: none; }
+}
+
+/* ── ≤ 640px: phone landscape / small tablet ── */
+@media (max-width: 640px) {
+  /* Trending Now is below all posts on mobile — not worth the scroll */
+  .trending-box       { display: none; }
+
+  /* Communities strip: redesign from 4-column card grid to horizontal scroll pills */
+  .mobile-communities {
+    margin-bottom: 10px;
+  }
+
+  .mc-header {
+    padding: 10px 12px;
+  }
+
+  /* 4-column grid — fits all 8 stages in 2 clean rows */
+  .mc-scroll {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 10px 6px 12px;
+  }
+
+  /* Remove fixed height — let content breathe with padding */
+  .mc-chip {
+    height: auto;
+    padding: 12px 4px 10px;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  /* Bigger avatar — easier to distinguish communities at a glance */
+  .mc-chip .vz-av {
+    width: 38px;
+    height: 38px;
+    font-size: 14px;
+  }
+
+  .mc-name {
+    font-size: 9.5px;
+    hyphens: none;
+    -webkit-hyphens: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    -webkit-line-clamp: unset;
+    max-width: 100%;
+  }
+
+  /* Sort bar: equal-width tabs filling the bar */
+  .sort-bar {
+    padding: 0 4px;
+    overflow: hidden;
+  }
+  .sort-bar::-webkit-scrollbar { display: none; }
+
+  .sort-tab {
+    flex: 1;
+    justify-content: center;
+    padding: 12px 6px;
+    min-height: 48px;
+    gap: 5px;
+    font-size: 12.5px;
+  }
+
+  .post-row.highlight {
+    padding: 14px 16px;
+  }
+
+  .post-row.highlight .post-title {
+    font-size: 16px;
+  }
+
+  /* Community drawer polish */
+  .left-col {
+    padding: 52px 8px 20px;
+    width: 260px;
+  }
+
+  /* Trending: compact (if shown at larger sizes) */
+  .trending-tag {
+    padding: 6px 8px;
+  }
+
+  .trending-name {
+    font-size: 12.5px;
+  }
+
+  .trending-badge {
+    font-size: 9px;
+    padding: 2px 6px;
+  }
+
+  /* Platform stats: slightly smaller */
+  .platform-stat strong {
+    font-size: 14px;
+  }
+}
+
+/* ── ≤ 480px: small phones ── */
+@media (max-width: 480px) {
+  /* Compose: hide text labels on type buttons — icons only */
+  .compose-type-btn span {
+    display: none;
+  }
+  .compose-type-btn {
+    padding: 0 12px;
+  }
+  .compose-type-btn--post {
+    padding: 0 14px;
+  }
+
+  .mc-header {
+    padding: 8px 12px;
+  }
+
+  .mc-scroll {
+    gap: 6px;
+    padding: 8px 10px 10px;
+  }
+
+  .mc-name {
+    font-size: 12.5px;
+  }
+
+  /* Guest hero: compact on small phones */
+  .guest-hero-inner {
+    padding: 26px 16px 30px;
+    gap: 18px;
+  }
+  .guest-hero-heading {
+    font-size: 28px;
+    letter-spacing: -0.8px;
+    margin-bottom: 8px;
+  }
+  .guest-hero-sub {
+    font-size: 13.5px;
+    margin-bottom: 14px;
+  }
+  .guest-hero-stats {
+    display: none; /* redundant — sidebar shows these */
+  }
+  .guest-hero-btn-primary,
+  .guest-hero-btn-ghost {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  /* Snippet hidden on small phones — title is enough. Meta (votes + comments) stays visible. */
+  .main-col .post-snippet {
+    display: none;
+  }
+
+  /* Hide the time stamp — community name context is enough */
+  .post-context-sep,
+  .post-context-time {
+    display: none;
+  }
+
+  /* On tiny screens, hide thumbnail placeholder (no image) */
+  .post-thumb--placeholder {
+    display: none;
+  }
+
+  /* Hide byline — saves a full wrapped line */
+  .meta-byline,
+  .meta-byline + .meta-sep {
+    display: none;
+  }
+
+  /* Feed nudge: stack vertically */
+  .main-col .feed-nudge {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 14px 16px;
+    font-size: 12px;
+  }
+
+  .main-col .feed-nudge a {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Pager: collapse to prev + current page + next only */
+  .pager-num:not(.pager-num--current),
+  .pager-ellipsis {
+    display: none;
+  }
+
+  .pager-num--current {
+    font-size: 13px;
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .pager-btn {
+    min-height: 44px;
+    padding: 10px 20px;
+  }
+}
+
+/* ── ≤ 360px: very small phones (Galaxy A series, etc.) ── */
+@media (max-width: 360px) {
+}
+
+/* --- Create Community Link --- */
+.side-create-link {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vz-accent);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.side-create-link:hover {
+  color: var(--vz-accent-hover);
+  text-decoration: underline;
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+@media (prefers-reduced-motion: reduce) {
+  .thumb-img,
+  .side-cta i,
+  .btn-primary,
+  .stage-chip,
+  .sort-tab,
+  .post-row {
+    transition: none;
+  }
+}
+
+/* =========================================================
+   WELCOME NUDGE — shown to authenticated users with no stages
+   ========================================================= */
+
+.welcome-nudge {
+  background: linear-gradient(135deg, var(--vz-accent-soft) 0%, var(--vz-surface) 100%);
+  border: 1px solid var(--vz-accent-glow);
+  border-left: 3px solid var(--vz-accent);
+  border-radius: var(--vz-radius);
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  box-shadow: var(--vz-shadow-xs);
+}
+
+.welcome-nudge-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.welcome-nudge-text {
+  font-size: 13.5px;
+  color: var(--vz-text-muted);
+  line-height: 1.45;
+  min-width: 0;
+}
+
+.welcome-nudge-text strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--vz-text);
+  margin-bottom: 2px;
+}
+
+.welcome-nudge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  background: var(--vz-accent);
+  color: #fff;
+  border-radius: var(--vz-radius-full);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s, gap 0.15s;
+}
+
+.welcome-nudge-btn:hover {
+  background: var(--vz-accent-hover);
+  gap: 10px;
+  text-decoration: none !important;
+}
+
+@media (max-width: 480px) {
+  .welcome-nudge-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .welcome-nudge-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* =========================================================
+   INDEX — Post feed overrides
+   ========================================================= */
+
+/* Post rows: clean list items with separator. No individual card borders.
+   Hover = background shift only — no transform, no shadow. */
+.main-col .post-row[data-href] {
+  cursor: pointer;
+}
+
+.main-col .post-row {
+  border-bottom: 1px solid var(--vz-border-light);
+  border-radius: 0;
+  transition: background 0.1s ease;
+}
+
+.main-col .post-row:last-child {
+  border-bottom: none;
+}
+
+.main-col .post-row:hover {
+  background: var(--vz-surface-hover);
+  box-shadow: none;
+  transform: none;
+}
+
+/* Thumbnail — right side */
+.main-col .post-thumb {
+  order: 2;
+  width: 96px;
+  height: 80px;
+  flex-shrink: 0;
+  border-radius: var(--vz-radius-sm);
+  overflow: hidden;
+  margin-left: 12px;
+  align-self: flex-start;
+}
+
+/* Featured post (hot #1) — accent left border + warm tint, no lift */
+.main-col .post-row.featured {
+  border-left: 3px solid var(--vz-gold);
+  padding-left: 15px;
+  background: rgba(212,160,23,.03);
+}
+
+.main-col .post-row.featured:hover {
+  background: rgba(212,160,23,.06);
+  box-shadow: none;
+  transform: none;
+}
+
+.main-col .post-row.featured .post-title {
+  font-size: 20px;
+  letter-spacing: -0.6px;
+  line-height: 1.25;
+}
+
+.main-col .post-row.featured .post-snippet {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-size: 13.5px;
+  color: var(--vz-text-secondary);
+}
+
+.main-col .post-row.featured .post-thumb {
+  width: 120px;
+  height: 96px;
+}
+
+/* ── Community context row (above title) ── */
+.post-context {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.post-context-community {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--vz-accent);
+  text-decoration: none;
+  transition: color 0.12s;
+}
+
+.post-context-community:hover {
+  color: var(--vz-accent-hover);
+  text-decoration: underline;
+}
+
+.post-context-stage-img {
+  width: 16px !important;
+  height: 16px !important;
+  font-size: 7px !important;
+  border-radius: 3px !important;
+  flex-shrink: 0;
+}
+
+.post-context-sep {
+  color: var(--vz-text-faint);
+  font-size: 10px;
+  user-select: none;
+}
+
+.post-context-time {
+  font-size: 11px;
+  color: var(--vz-text-faint);
+}
+
+/* Remove time + stage from old meta since context row has them */
+.main-col .meta-time,
+.main-col .meta-time + .meta-sep,
+.main-col .stage-tag,
+.main-col .stage-tag + .meta-sep {
+  display: none;
+}
+
+/* Votes pill — more prominent */
+.meta-votes {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--vz-text-muted);
+  background: var(--vz-bg-muted);
+  padding: 2px 8px;
+  border-radius: var(--vz-radius-full);
+  border: 1px solid var(--vz-border-light);
+}
+
+.meta-votes i {
+  color: var(--vz-accent);
+  font-size: 11px;
+}
+
+.post-row:hover .meta-votes {
+  background: var(--vz-accent-soft);
+  border-color: var(--vz-accent-glow);
+  color: var(--vz-accent);
+}
+
+/* ── Sort bar merges with post-list — components.css default behavior restored ── */
+/* No override needed: sort-bar gets flat bottom corners, post-list gets flat top corners,
+   they form one continuous box. margin-bottom: 0 ensures no gap. */
+
+/* ── Compose strip ── */
+/* Container: no padding — child elements fill edge-to-edge for clean hover zones.
+   No avatar — on a redirect-based compose, it adds visual noise with zero function.
+   Type shortcuts link to ?tab= params that auto-focus the relevant create-page section. */
+.compose-strip {
+  display: flex;
+  align-items: stretch;
+  background: var(--vz-surface);
+  border: 1px solid var(--vz-border);
+  border-radius: var(--vz-radius);
+  margin-bottom: 8px;
+  box-shadow: var(--vz-shadow-xs);
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+
+.compose-strip:hover {
+  border-color: var(--vz-border);
+}
+
+/* Main prompt — left side, takes all available space */
+.compose-strip-prompt {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 16px;
+  font-size: 14px;
+  color: var(--vz-text-faint);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  transition: background 0.12s, color 0.12s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compose-strip-prompt:hover {
+  background: var(--vz-surface-hover);
+  color: var(--vz-text-muted);
+  text-decoration: none;
+}
+
+/* Thin vertical divider between prompt and type buttons */
+.compose-strip-sep {
+  width: 1px;
+  background: var(--vz-border);
+  flex-shrink: 0;
+  margin: 8px 0;
+}
+
+/* Type shortcut buttons — each goes to create with a ?tab= param */
+.compose-type-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--vz-text-muted);
+  text-decoration: none;
+  border-left: 1px solid var(--vz-border-light);
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s;
+}
+
+.compose-type-btn:first-of-type {
+  border-left: none;
+}
+
+.compose-type-btn:hover {
+  background: var(--vz-surface-hover);
+  color: var(--vz-text);
+  text-decoration: none;
+}
+
+.compose-type-btn i {
+  font-size: 13px;
+  color: var(--vz-text-faint);
+  transition: color 0.12s;
+}
+
+.compose-type-btn:hover i {
+  color: var(--vz-accent);
+}
+
+/* "Post" button — accent-colored, rightmost */
+.compose-type-btn--post {
+  background: var(--vz-accent);
+  color: #fff;
+  border-left-color: var(--vz-accent);
+  padding: 0 18px;
+}
+
+.compose-type-btn--post i {
+  color: rgba(255,255,255,0.8);
+}
+
+.compose-type-btn--post:hover {
+  background: var(--vz-accent-hover);
+  color: #fff;
+}
+
+.compose-type-btn--post:hover i {
+  color: #fff;
+}
+
+/* ── In-feed guest nudge — upgraded ── */
+.main-col .feed-nudge {
+  background: linear-gradient(135deg, var(--vz-accent-soft) 0%, var(--vz-surface) 100%);
+  border: 1px solid var(--vz-accent-glow);
+  border-radius: var(--vz-radius);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.main-col .feed-nudge strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--vz-text);
+  margin-bottom: 2px;
+}
+
+.main-col .feed-nudge p {
+  font-size: 12px;
+  color: var(--vz-text-muted);
+  margin: 0;
+}
+
+.main-col .feed-nudge a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  background: var(--vz-accent);
+  color: #fff;
+  border-radius: var(--vz-radius-full);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s, gap 0.15s;
+}
+
+.main-col .feed-nudge a:hover {
+  background: var(--vz-accent-hover);
+  gap: 10px;
+}
+
+/* ── In-feed community discovery — lives inside the post-list box ── */
+.infeed-discovery {
+  background: var(--vz-bg);
+  border-bottom: 1px solid var(--vz-border-light);
+  overflow: hidden;
+}
+
+.infeed-discovery-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--vz-text-faint);
+  padding: 10px 16px 8px;
+  border-bottom: 1px solid var(--vz-border-light);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.infeed-discovery-label i {
+  color: var(--vz-terra);
+}
+
+.infeed-discovery-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.infeed-stage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--vz-border-light);
+  text-decoration: none !important;
+  transition: background 0.12s;
+}
+
+.infeed-stage:last-child {
+  border-bottom: none;
+}
+
+.infeed-stage:hover {
+  background: var(--vz-surface-hover);
+  text-decoration: none;
+}
+
+.infeed-stage-img {
+  flex-shrink: 0;
+}
+
+.infeed-stage-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.infeed-stage-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--vz-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.infeed-stage-meta {
+  display: block;
+  font-size: 11px;
+  color: var(--vz-text-faint);
+  margin-top: 1px;
+}
+
+.infeed-join-btn {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--vz-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: gap 0.15s;
+}
+
+.infeed-stage:hover .infeed-join-btn {
+  gap: 8px;
+}
+
+/* ── Sidebar: see all link ── */
+.side-see-all {
+  display: block;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vz-accent);
+  text-decoration: none;
+  border-top: 1px solid var(--vz-border-light);
+  margin-top: 4px;
+  transition: color 0.15s;
+}
+
+.side-see-all:hover {
+  color: var(--vz-accent-hover);
+  text-decoration: underline;
+}
+
+/* ── About box: two-button CTA group ── */
+.about-cta-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.about-cta-group .side-cta {
+  flex: 1;
+}
+
+.side-cta-login {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: var(--vz-radius-full);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--vz-text-muted);
+  border: 1px solid var(--vz-border);
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+
+.side-cta-login:hover {
+  background: var(--vz-bg-muted);
+  color: var(--vz-text);
+  text-decoration: none;
+}
+
+/* ── User card: explore icon button ── */
+.user-card-explore {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--vz-radius-full);
+  border: 1px solid var(--vz-border);
+  color: var(--vz-text-muted);
+  text-decoration: none;
+  font-size: 13px;
+  transition: background 0.15s, color 0.15s;
+  flex-shrink: 0;
+}
+
+.user-card-explore:hover {
+  background: var(--vz-bg-muted);
+  color: var(--vz-text);
+  text-decoration: none;
+}
+
+/* ── Responsive overrides for new elements ── */
+@media (max-width: 640px) {
+  .compose-actions { display: none; }
+  .infeed-discovery-grid { gap: 0; }
+}
+
+@media (max-width: 480px) {
+  .main-col .post-row.featured .post-thumb { width: 90px; height: 72px; }
+  .main-col .post-thumb { width: 72px; height: 64px; }
+}
+
+/* ── Mobile thumb-friendly touch targets ── */
+@media (max-width: 768px) {
+  /* Post card quick-action buttons (save / share / whatsapp) */
+  .meta-action-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Pagination — tall enough for thumbs */
+  .pager-num {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  /* Drawer close button shown on mobile */
+  .drawer-close-btn {
+    display: flex;
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Sort bar tabs */
+  .sort-tab {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+}

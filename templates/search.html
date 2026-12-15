@@ -1,0 +1,594 @@
+{% extends "base.html" %}
+{% load filter %}
+{% load static %}
+{% load humanize %}
+
+{% block link %}
+<link rel="stylesheet" href="{% static 'style/index.css' %}" />
+<link rel="stylesheet" href="{% static 'style/search.css' %}" />
+{% endblock link %}
+
+{% block title %}{% if query %}{{ query }} — Search{% else %}Search{% endif %} — WhatsNaija{% endblock title %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="content-wrap">
+
+    <!-- ══ Main Column ══════════════════════════════════ -->
+    <div class="main-col">
+
+      <!-- ── Search card ────────────────────────────── -->
+      <div class="search-card">
+
+        <!-- Form -->
+        <form method="get" action="{% url 'posts:search' %}" id="searchForm"
+              role="search" aria-label="Search WhatsNaija" autocomplete="off">
+          <div class="search-bar-row">
+            <div class="search-input-wrap">
+              <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+              <input
+                type="text"
+                name="q"
+                id="searchInput"
+                class="search-input"
+                value="{{ query }}"
+                placeholder="Search posts, users, communities…"
+                aria-label="Search"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="button" class="search-clear{% if query %} visible{% endif %}"
+                      id="searchClear" aria-label="Clear search">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              </button>
+            </div>
+            <button type="submit" class="search-submit" id="searchSubmit">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+              <span>Search</span>
+            </button>
+          </div>
+          {% if not query %}
+          <p class="search-kbd-hint">Press <kbd>/</kbd> to focus</p>
+          {% endif %}
+        </form>
+
+        {% if not query %}
+        <!-- ── Discovery: recent + suggested ─────── -->
+        <div class="search-discovery" id="searchDiscovery">
+
+          <div id="recentSection" style="display:none">
+            <div class="discovery-label">Recent searches</div>
+            <div class="pill-row" id="recentPills"></div>
+          </div>
+
+          <div class="discovery-label">Try searching for</div>
+          <div class="pill-row">
+            <button class="discovery-pill" type="button" data-query="Afrobeats" aria-label="Search Afrobeats">
+              <i class="fa-solid fa-music" aria-hidden="true"></i> Afrobeats
+            </button>
+            <button class="discovery-pill" type="button" data-query="AFCON" aria-label="Search AFCON">
+              <i class="fa-solid fa-futbol" aria-hidden="true"></i> AFCON
+            </button>
+            <button class="discovery-pill" type="button" data-query="Naira" aria-label="Search Naira">
+              <i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i> Naira
+            </button>
+            <button class="discovery-pill" type="button" data-query="ASUU" aria-label="Search ASUU">
+              <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> ASUU
+            </button>
+            <button class="discovery-pill" type="button" data-query="Nollywood" aria-label="Search Nollywood">
+              <i class="fa-solid fa-film" aria-hidden="true"></i> Nollywood
+            </button>
+            <button class="discovery-pill" type="button" data-query="CBN" aria-label="Search CBN">
+              <i class="fa-solid fa-landmark" aria-hidden="true"></i> CBN
+            </button>
+          </div>
+
+        </div><!-- /#searchDiscovery -->
+
+        <!-- ── Communities to explore ─────────────── -->
+        {% if top_communities %}
+        <div class="search-explore-section">
+          <div class="search-explore-header">
+            <i class="fa-solid fa-compass" aria-hidden="true"></i> Stages to explore
+          </div>
+          <div class="search-explore-grid">
+            {% for stage in top_communities %}
+            <a href="/s/{{ stage.name }}" class="explore-community-card"
+               aria-label="{{ stage.title|default:stage.name }} community, {{ stage.members_count }} member{{ stage.members_count|pluralize }}">
+              {% stage_avatar stage "sm" "explore-avatar" %}
+              <span class="explore-name">{% if stage.title %}{{ stage.title }}{% else %}{{ stage.name }}{% endif %}</span>
+              {% if stage.description %}
+              <span class="explore-desc">{{ stage.description|truncatewords:8 }}</span>
+              {% elif stage.title %}
+              <span class="explore-desc">{{ stage.title|truncatewords:8 }}</span>
+              {% endif %}
+              <span class="explore-members">{{ stage.members_count }} member{{ stage.members_count|pluralize }}</span>
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- ── Trending now ─────────────────────── -->
+        {% if trending_posts %}
+        <div class="search-explore-section">
+          <div class="search-explore-header">
+            <i class="fa-solid fa-fire" aria-hidden="true"></i> Trending now
+          </div>
+          <div class="search-trending-list">
+            {% for post in trending_posts %}
+            <a href="{% url 'posts:detail' post.slug %}" class="trending-item"
+               aria-label="{{ post.title }}">
+              <span class="trending-rank" aria-hidden="true">{{ forloop.counter }}</span>
+              <div class="trending-info">
+                <span class="trending-title">{{ post.title|truncatewords:12 }}</span>
+                <span class="trending-meta">{% if post.stage.title %}{{ post.stage.title }}{% else %}{{ post.stage.name }}{% endif %} · {{ post.view_count }} view{{ post.view_count|pluralize }}</span>
+              </div>
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        {% endif %}<!-- end no-query block -->
+
+        {% if query %}
+        {% with p_count=results.posts|length u_count=results.users|length s_count=results.stages|length %}
+        {% with total_count=p_count|add:u_count|add:s_count %}
+
+        <div class="search-summary" aria-live="polite">
+          {% if total_count %}
+          <strong>{{ total_count }}</strong> result{{ total_count|pluralize }} for <em>{{ query }}</em>
+          {% else %}
+          No results for <em>{{ query }}</em>
+          {% endif %}
+        </div>
+
+        {% if total_count %}
+        <div class="search-tabs" id="searchTabs" role="tablist" aria-label="Filter results">
+          <button class="search-tab" role="tab" aria-selected="true" data-target="all">
+            <i class="fa-solid fa-border-all" aria-hidden="true"></i> All
+            <span class="tab-badge">{{ total_count }}</span>
+          </button>
+          {% if p_count %}
+          <button class="search-tab" role="tab" aria-selected="false" data-target="posts">
+            <i class="fa-solid fa-newspaper" aria-hidden="true"></i> Posts
+            <span class="tab-badge">{{ p_count }}</span>
+          </button>
+          {% endif %}
+          {% if s_count %}
+          <button class="search-tab" role="tab" aria-selected="false" data-target="communities">
+            <i class="fa-solid fa-layer-group" aria-hidden="true"></i> Stages
+            <span class="tab-badge">{{ s_count }}</span>
+          </button>
+          {% endif %}
+          {% if u_count %}
+          <button class="search-tab" role="tab" aria-selected="false" data-target="users">
+            <i class="fa-solid fa-users" aria-hidden="true"></i> Users
+            <span class="tab-badge">{{ u_count }}</span>
+          </button>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% endwith %}
+        {% endwith %}
+        {% endif %}
+
+      </div><!-- /.search-card -->
+
+      {% if query %}
+      {% with p_count=results.posts|length u_count=results.users|length s_count=results.stages|length %}
+      {% with total_count=p_count|add:u_count|add:s_count %}
+
+      {% if total_count %}
+      <div id="searchResults">
+
+        <!-- Communities -->
+        {% if results.stages %}
+        <div class="result-section" data-section="communities"
+             role="region" aria-label="Community results">
+          <div class="result-section-header">
+            <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+            Stages
+            <span class="section-count">{{ s_count }}</span>
+          </div>
+          <div class="post-list">
+            {% for stage in results.stages %}
+            <article class="post-row"
+                     data-href="/s/{{ stage.name }}"
+                     tabindex="0"
+                     role="article"
+                     aria-label="{{ stage.title|default:stage.name }}{% if stage.members_count %}, {{ stage.members_count }} member{{ stage.members_count|pluralize }}{% endif %}">
+              {% stage_avatar stage "md" "result-user-avatar" %}
+              <div class="post-main">
+                <div class="post-title-line">
+                  <a href="/s/{{ stage.name }}" class="post-title result-name">
+                    {% if stage.title %}{{ stage.title }}{% else %}{{ stage.name }}{% endif %}
+                  </a>
+                </div>
+                {% if stage.description %}
+                <p class="result-user-name">{{ stage.description|truncatewords:15 }}</p>
+                {% endif %}
+                <div class="post-meta">
+                  <span class="meta-time">
+                    <i class="fa-solid fa-link" aria-hidden="true"></i> /s/{{ stage.name }}
+                  </span>
+                  {% if stage.members_count %}
+                  <span class="meta-sep" aria-hidden="true">·</span>
+                  <span><i class="fa-solid fa-users" aria-hidden="true"></i> {{ stage.members_count }} member{{ stage.members_count|pluralize }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </article>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Users -->
+        {% if results.users %}
+        <div class="result-section" data-section="users"
+             role="region" aria-label="User results">
+          <div class="result-section-header">
+            <i class="fa-solid fa-users" aria-hidden="true"></i>
+            Users
+            <span class="section-count">{{ u_count }}</span>
+          </div>
+          <div class="post-list">
+            {% for u in results.users %}
+            <article class="post-row"
+                     data-href="/{{ u.username }}/"
+                     tabindex="0"
+                     role="article"
+                     aria-label="{{ u.username }}{% if u.first_name or u.last_name %}, {{ u.first_name }} {{ u.last_name }}{% endif %}">
+              {% user_avatar u "md" "result-user-avatar" %}
+              <div class="post-main">
+                <div class="post-title-line">
+                  <a href="/{{ u.username }}/" class="post-title result-name">{{ u.username }}</a>
+                  {% if u.is_staff %}<span class="meta-mod-chip">MOD</span>{% endif %}
+                </div>
+                {% if u.first_name or u.last_name %}
+                <p class="result-user-name">{{ u.first_name }} {{ u.last_name }}</p>
+                {% endif %}
+                <div class="post-meta">
+                  <span class="meta-time">
+                    <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                    Joined {{ u.date_joined|custom_timesince }}
+                  </span>
+                  {% if u.profile.bio %}
+                  <span class="meta-sep" aria-hidden="true">·</span>
+                  <span>{{ u.profile.bio|truncatewords:10 }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </article>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Posts -->
+        {% if results.posts %}
+        <div class="result-section" data-section="posts"
+             role="region" aria-label="Post results">
+          <div class="result-section-header">
+            <i class="fa-solid fa-newspaper" aria-hidden="true"></i>
+            Posts
+            <span class="section-count">{{ p_count }}</span>
+          </div>
+          <div class="post-list">
+            {% for post in results.posts %}
+            <article class="post-row {% if post.comment_count >= 10 %}post-row--active{% endif %}"
+                     data-href="{% url 'posts:detail' post.slug %}"
+                     tabindex="0"
+                     role="article"
+                     aria-label="{{ post.title }}">
+              {% if post.images.count or post.og_image %}
+              <div class="post-thumb">
+                {% if post.images.count %}
+                <img src="{{ post.images.first.image.url }}" alt="" class="thumb-img" />
+                {% else %}
+                <img src="{{ post.og_image }}" alt="" class="thumb-img" />
+                {% endif %}
+              </div>
+              {% endif %}
+              <div class="post-main">
+                <div class="post-title-line">
+                  <a href="{% url 'posts:detail' post.slug %}" class="post-title result-name">{{ post.title }}</a>
+                  {% if post.url %}
+                  <a href="{{ post.url }}" class="post-domain-link" target="_blank" rel="noopener noreferrer"
+                     onclick="event.stopPropagation()" aria-label="External link: {{ post.url|get_domain_from_url }}">
+                    {{ post.url|get_domain_from_url }}
+                  </a>
+                  {% endif %}
+                </div>
+                {% if post.body %}
+                <p class="post-snippet result-desc">{{ post.body|clean_excerpt:22 }}</p>
+                {% endif %}
+                <div class="post-meta">
+                  <a href="/s/{{ post.stage.name }}" class="stage-tag"
+                     onclick="event.stopPropagation()">
+                    {% if post.stage.title %}{{ post.stage.title }}{% else %}{{ post.stage.name }}{% endif %}
+                  </a>
+                  <span class="meta-sep" aria-hidden="true">·</span>
+                  <a href="{% url 'posts:detail' post.slug %}#comments" class="meta-comments"
+                     onclick="event.stopPropagation()" aria-label="{{ post.comment_count }} comment{{ post.comment_count|pluralize }}">
+                    <i class="fa-regular fa-comment" aria-hidden="true"></i> {{ post.comment_count }}
+                  </a>
+                  <span class="meta-sep" aria-hidden="true">·</span>
+                  <span class="meta-byline">by
+                    <a href="/{{ post.author.username }}" onclick="event.stopPropagation()">{{ post.author.username }}</a>
+                    {% if post.author.is_staff %}<span class="meta-mod-chip">MOD</span>{% endif %}
+                  </span>
+                  <span class="meta-sep" aria-hidden="true">·</span>
+                  <span class="meta-time">
+                    <i class="fa-regular fa-clock" aria-hidden="true"></i> {{ post.created_at|custom_timesince }}
+                  </span>
+                </div>
+              </div>
+            </article>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+      </div><!-- /#searchResults -->
+
+      {% else %}
+      <!-- No results -->
+      <div class="search-no-results">
+        <div class="search-empty">
+          <div class="search-empty-icon" aria-hidden="true">
+            <i class="fa-solid fa-magnifying-glass-minus"></i>
+          </div>
+          <div class="search-empty-text">
+            <h4>No results for "{{ query }}"</h4>
+            <p>Try different keywords, check your spelling, or search something else.</p>
+          </div>
+        </div>
+        {% if request.user.is_authenticated %}
+        <div class="search-empty-cta">
+          <a href="{% url 'posts:create' %}" class="btn-primary">
+            <i class="fa-solid fa-pen" aria-hidden="true"></i> Start a discussion
+          </a>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% endwith %}
+      {% endwith %}
+      {% endif %}
+
+    </div><!-- /.main-col -->
+
+    <!-- ══ Sidebar ══════════════════════════════════════ -->
+    <div class="side-col">
+
+      {% if stages %}
+      <div class="side-box search-sidebar-communities">
+        <div class="side-box-title">
+          <i class="fa-solid fa-layer-group" aria-hidden="true"></i> Stages
+        </div>
+        <div class="side-box-body" style="padding: 6px;">
+          <ul class="other-stages-list">
+            {% for stage in stages %}
+            <li>
+              <a href="/s/{{ stage.name }}">
+                {% stage_avatar stage "xs" %}
+                <span class="stage-mini-body">
+                  <span class="stage-mini-name">{% if stage.title %}{{ stage.title }}{% else %}{{ stage.name }}{% endif %}</span>
+                  <span class="stage-mini-slug">{{ stage.name }}</span>
+                </span>
+                {% if stage.members_count %}<span class="stage-mini-count">{{ stage.members_count }}</span>{% endif %}
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+
+      {% include "includes/sidebar_footer.html" %}
+
+    </div><!-- /.side-col -->
+
+  </div>
+</div>
+
+<script>
+(function () {
+  var RECENT_KEY = 'vaze_recent_searches';
+  var MAX_RECENT = 6;
+  var form    = document.getElementById('searchForm');
+  var input   = document.getElementById('searchInput');
+  var clearBtn = document.getElementById('searchClear');
+  var submitBtn = document.getElementById('searchSubmit');
+
+  /* ── Auto-focus ─────────────────────────────── */
+  if (input) { setTimeout(function () { input.focus(); }, 60); }
+
+  /* ── Dynamic clear button ────────────────────── */
+  function updateClearBtn() {
+    if (!clearBtn || !input) return;
+    clearBtn.classList.toggle('visible', input.value.length > 0);
+  }
+  if (input) {
+    input.addEventListener('input', updateClearBtn);
+    updateClearBtn();
+  }
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function () {
+      if (!input) return;
+      input.value = '';
+      updateClearBtn();
+      input.focus();
+      /* If there was a query active, reload to show discovery state */
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('q')) { window.location.href = window.location.pathname; }
+    });
+  }
+
+  /* ── Press / to focus ───────────────────────── */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' &&
+        document.activeElement !== input &&
+        document.activeElement.tagName !== 'INPUT' &&
+        document.activeElement.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+      if (input) { input.focus(); input.select(); }
+    }
+    /* Escape clears focus from input */
+    if (e.key === 'Escape' && document.activeElement === input) {
+      input.blur();
+    }
+  });
+
+  /* ── Loading state on submit ─────────────────── */
+  if (form && submitBtn) {
+    form.addEventListener('submit', function () {
+      var q = input ? input.value.trim() : '';
+      if (q.length >= 2) { saveRecent(q); }
+      submitBtn.classList.add('search-submit--loading');
+    });
+  }
+
+  /* ── Helper: run a discovery pill query ─────── */
+  function doSearch(q) {
+    if (!input || !form) return;
+    input.value = q;
+    saveRecent(q);
+    form.submit();
+  }
+
+  /* Wire up discovery pills via data-query ────── */
+  document.querySelectorAll('.discovery-pill[data-query]').forEach(function (btn) {
+    btn.addEventListener('click', function () { doSearch(this.dataset.query); });
+  });
+
+  /* ── Recent searches (localStorage) ─────────── */
+  function getRecents() {
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch (e) { return []; }
+  }
+
+  function saveRecent(q) {
+    if (!q || q.trim().length < 2) return;
+    var list = getRecents().filter(function (r) { return r !== q; });
+    list.unshift(q);
+    list = list.slice(0, MAX_RECENT);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
+  function removeRecent(q) {
+    var list = getRecents().filter(function (r) { return r !== q; });
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) {}
+    renderRecents();
+  }
+
+  function esc(s) {
+    return s.replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function renderRecents() {
+    var section   = document.getElementById('recentSection');
+    var container = document.getElementById('recentPills');
+    if (!section || !container) return;
+    var list = getRecents();
+    if (!list.length) { section.style.display = 'none'; return; }
+    section.style.display = '';
+    container.innerHTML = '';
+    list.forEach(function (q) {
+      var pill = document.createElement('button');
+      pill.className = 'discovery-pill';
+      pill.type = 'button';
+      pill.setAttribute('aria-label', 'Search ' + q);
+      pill.innerHTML =
+        '<i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>' + esc(q) +
+        '<button class="pill-remove" type="button" aria-label="Remove ' + esc(q) + ' from recent">' +
+        '<i class="fa-solid fa-xmark" aria-hidden="true"></i></button>';
+      pill.addEventListener('click', function () { doSearch(q); });
+      pill.querySelector('.pill-remove').addEventListener('click', function (e) {
+        e.stopPropagation();
+        removeRecent(q);
+      });
+      container.appendChild(pill);
+    });
+  }
+
+  /* Render recents on load */
+  if (document.getElementById('recentSection')) {
+    renderRecents();
+  }
+
+  /* ── Tabs ────────────────────────────────────── */
+  var tabs     = document.querySelectorAll('.search-tab');
+  var sections = document.querySelectorAll('.result-section');
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var target = this.dataset.target;
+      tabs.forEach(function (t) { t.setAttribute('aria-selected', 'false'); t.classList.remove('active'); });
+      this.setAttribute('aria-selected', 'true');
+      this.classList.add('active');
+      if (target === 'all') {
+        sections.forEach(function (s) { s.style.display = ''; });
+      } else {
+        sections.forEach(function (s) {
+          s.style.display = (s.dataset.section === target) ? '' : 'none';
+        });
+      }
+    });
+    /* Arrow-key navigation */
+    tab.addEventListener('keydown', function (e) {
+      var arr = Array.from(tabs);
+      var idx = arr.indexOf(this);
+      if (e.key === 'ArrowRight') { arr[(idx + 1) % arr.length].focus(); e.preventDefault(); }
+      if (e.key === 'ArrowLeft')  { arr[(idx - 1 + arr.length) % arr.length].focus(); e.preventDefault(); }
+    });
+  });
+
+  /* ── Keyboard navigation for result rows ──────── */
+  document.querySelectorAll('.post-row[data-href]').forEach(function (row) {
+    row.style.cursor = 'pointer';
+    row.addEventListener('click', function (e) {
+      /* Let inner links handle themselves */
+      if (e.target.closest('a, button')) return;
+      window.location.href = this.dataset.href;
+    });
+    row.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        window.location.href = this.dataset.href;
+      }
+    });
+  });
+
+  /* ── Keyword highlight ───────────────────────── */
+  var queryStr = input ? input.value.trim() : '';
+  if (queryStr.length >= 2) {
+    var words   = queryStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').split(/\s+/).filter(Boolean);
+    var pattern = new RegExp('(' + words.join('|') + ')', 'gi');
+
+    function highlightNode(node) {
+      if (node.nodeType === 3) {
+        var text = node.textContent;
+        if (pattern.test(text)) {
+          var span = document.createElement('span');
+          span.innerHTML = esc(text).replace(pattern, '<mark class="hl">$1</mark>');
+          node.parentNode.replaceChild(span, node);
+        }
+      } else if (node.nodeType === 1 && node.tagName !== 'A' && node.tagName !== 'MARK') {
+        Array.from(node.childNodes).forEach(highlightNode);
+      }
+    }
+
+    document.querySelectorAll('.result-name, .result-desc, .result-user-name').forEach(function (el) {
+      highlightNode(el);
+    });
+  }
+})();
+</script>
+{% endblock content %}

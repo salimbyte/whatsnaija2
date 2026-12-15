@@ -1,0 +1,42 @@
+{% load filter %}
+<!-- Comment compose form -->
+{% if request.user.is_authenticated %}
+<div id="new-comment">
+  <div class="new-comment-row">
+    <div class="compose-user-av"
+         {% if not request.user.profile.avatar %}style="background:{{request.user.username|avatar_color}}"{% endif %}
+         aria-hidden="true">
+      {% if request.user.profile.avatar %}
+        <img src="{{request.user.profile.avatar.url}}" alt="{{request.user.username}}" />
+      {% else %}
+        {{request.user.username|first|upper}}
+      {% endif %}
+    </div>
+    <form action="{% url 'posts:make_comment' post.id post.slug %}" method="post" enctype="multipart/form-data" class="compose-form">
+      {% csrf_token %}
+      <div class="compose-toolbar">
+        <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="formatText('bold')" title="Bold"><i class="fa-solid fa-bold"></i></button>
+        <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="formatText('italic')" title="Italic"><i class="fa-solid fa-italic"></i></button>
+        <button type="button" class="fmt-btn" onclick="insertLink()" title="Insert link"><i class="fa-solid fa-link"></i></button>
+        <label class="fmt-btn" title="Attach image or GIF" style="cursor:pointer;">
+          <i class="fa-solid fa-image"></i>
+          <input type="file" id="compose-img-input" name="image" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none" onchange="previewMainImg(this)" />
+        </label>
+        <button type="button" class="fmt-btn fmt-btn--gif" onclick="openGifPicker('main')" title="Search GIFs">GIF</button>
+      </div>
+      <div id="compose-img-preview" class="compose-img-preview"></div>
+      <div id="compose" class="compose-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="What are your thoughts?"></div>
+      <textarea name="body" id="compose-body" style="display:none"></textarea>
+      <div class="comment-form-footer">
+        <div class="compose-footer-right">
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Comment</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="compose-login-cta">
+  <a href="{% url 'users:login' %}?next={{ request.path }}" class="btn btn-primary"><i class="fa-solid fa-arrow-right-to-bracket"></i> Log in to comment</a>
+</div>
+{% endif %}

@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load filter %}
+
+{% block link %}
+<link rel="stylesheet" href="{% static 'style/onboarding.css' %}" />
+{% endblock link %}
+
+{% block title %}Pick Your Stages — WhatsNaija{% endblock title %}
+
+{% block content %}
+<div class="ob-wrap">
+  <div class="ob-card">
+
+    <div class="ob-header">
+      <div class="ob-eyebrow"><i class="fa-solid fa-flag"></i> WhatsNaija</div>
+      <h1 class="ob-title">What are you into?</h1>
+      <p class="ob-sub">Pick at least one stage. Your feed will be built around your choices.</p>
+      <div class="ob-counter" id="obCounter"><span id="obCount">0</span> selected</div>
+    </div>
+
+    {% if messages %}
+    <div class="ob-errors">
+      {% for message in messages %}
+      <p class="ob-error"><i class="fa-solid fa-triangle-exclamation"></i> {{ message }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" id="obForm">
+      {% csrf_token %}
+
+      {% for group in groups %}
+      <div class="ob-group">
+        <div class="ob-group-header">
+          <i class="{{ group.icon }}"></i>
+          <span>{{ group.label }}</span>
+        </div>
+        <div class="ob-stage-grid">
+          {% for stage in group.stages %}
+          <label class="ob-stage-card" for="stage-{{ stage.id }}">
+            <input
+              type="checkbox"
+              name="interests"
+              value="{{ stage.id }}"
+              id="stage-{{ stage.id }}"
+              class="ob-checkbox"
+            >
+            <div class="ob-stage-inner">
+              {% stage_avatar stage "sm" "ob-stage-img" %}
+              <span class="ob-stage-name">{% if stage.title %}{{ stage.title }}{% else %}s/{{ stage.name }}{% endif %}</span>
+            </div>
+            <div class="ob-check-badge"><i class="fa-solid fa-check"></i></div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="ob-footer">
+        <span class="ob-footer-hint">You can update your interests any time in Settings.</span>
+        <button type="submit" class="ob-continue" id="obSubmit">
+          Continue <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  var checks  = document.querySelectorAll('.ob-checkbox');
+  var counter = document.getElementById('obCount');
+  var btn     = document.getElementById('obSubmit');
+
+  function sync() {
+    var n = document.querySelectorAll('.ob-checkbox:checked').length;
+    counter.textContent = n;
+    btn.classList.toggle('ob-continue--ready', n > 0);
+  }
+
+  checks.forEach(function (chk) {
+    chk.addEventListener('change', function () {
+      chk.closest('.ob-stage-card').classList.toggle('ob-stage-card--selected', chk.checked);
+      sync();
+    });
+  });
+
+  sync(); // initialise in case browser restores form state
+})();
+</script>
+{% endblock content %}

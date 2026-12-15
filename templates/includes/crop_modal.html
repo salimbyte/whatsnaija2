@@ -1,0 +1,332 @@
+{% load static %}
+{# ── Crop Modal — include this in any template that needs image cropping ── #}
+{# Usage: {% include "includes/crop_modal.html" %}                           #}
+{# API:   VzCrop.open({ src, title, aspectRatio, circular, onConfirm })     #}
+
+{# Cropper.js styles #}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css">
+
+<style>
+.vz-crop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.vz-crop-box {
+  background: var(--vz-surface);
+  border: 1px solid var(--vz-border);
+  border-radius: var(--vz-radius);
+  width: min(740px, 96vw);
+  max-height: 96vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+/* Header */
+.vz-crop-hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--vz-border);
+  flex-shrink: 0;
+}
+.vz-crop-hd > i { color: var(--vz-accent); font-size: 15px; }
+.vz-crop-hd > span {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--vz-text);
+}
+.vz-crop-close-btn {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--vz-border);
+  background: transparent;
+  color: var(--vz-text-muted);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  transition: background .15s, color .15s;
+  flex-shrink: 0;
+}
+.vz-crop-close-btn:hover { background: var(--vz-danger-bg); color: var(--vz-danger); border-color: var(--vz-danger); }
+
+/* Image stage */
+.vz-crop-stage {
+  flex: 1;
+  min-height: 280px;
+  max-height: 56vh;
+  background: #0e0e0e;
+  overflow: hidden;
+  position: relative;
+}
+.vz-crop-stage img { display: block; max-width: 100%; }
+
+/* Toolbar */
+.vz-crop-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--vz-border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  background: var(--vz-bg);
+}
+.vz-crop-tool {
+  width: 34px; height: 34px;
+  border-radius: var(--vz-radius-sm);
+  border: 1px solid var(--vz-border);
+  background: var(--vz-surface);
+  color: var(--vz-text-muted);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  transition: border-color .15s, color .15s, background .15s;
+  flex-shrink: 0;
+}
+.vz-crop-tool:hover { border-color: var(--vz-accent); color: var(--vz-accent); background: var(--vz-accent-soft); }
+.vz-crop-tool-sep {
+  width: 1px; height: 22px;
+  background: var(--vz-border);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+/* Footer */
+.vz-crop-ft {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--vz-border);
+  flex-shrink: 0;
+}
+.vz-crop-hint {
+  flex: 1;
+  font-size: 11px;
+  color: var(--vz-text-faint);
+}
+.vz-crop-btn-cancel {
+  padding: 8px 18px;
+  border-radius: var(--vz-radius-sm);
+  border: 1px solid var(--vz-border);
+  background: var(--vz-surface);
+  color: var(--vz-text);
+  font-size: 13px; font-weight: 600;
+  cursor: pointer;
+  font-family: var(--vz-font);
+  transition: background .15s;
+}
+.vz-crop-btn-cancel:hover { background: var(--vz-bg-muted); }
+.vz-crop-btn-apply {
+  padding: 8px 20px;
+  border-radius: var(--vz-radius-sm);
+  border: none;
+  background: var(--vz-accent);
+  color: #fff;
+  font-size: 13px; font-weight: 700;
+  cursor: pointer;
+  font-family: var(--vz-font);
+  transition: background .15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.vz-crop-btn-apply:hover:not(:disabled) { background: var(--vz-accent-deep); }
+.vz-crop-btn-apply:disabled { opacity: 0.65; cursor: not-allowed; }
+
+/* Circular crop overlay — add .vz-crop--circular to the overlay el */
+.vz-crop--circular .cropper-view-box,
+.vz-crop--circular .cropper-face { border-radius: 50%; }
+
+@media (max-width: 480px) {
+  .vz-crop-hint { display: none; }
+  .vz-crop-tool-sep { display: none; }
+}
+</style>
+
+<div id="vz-crop-overlay" class="vz-crop-overlay" style="display:none" role="dialog" aria-modal="true" aria-labelledby="vz-crop-title">
+  <div class="vz-crop-box">
+
+    <!-- Header -->
+    <div class="vz-crop-hd">
+      <i class="fa-solid fa-crop-simple"></i>
+      <span id="vz-crop-title">Crop Image</span>
+      <button type="button" class="vz-crop-close-btn" id="vz-crop-close" title="Cancel">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Crop stage -->
+    <div class="vz-crop-stage" id="vz-crop-stage">
+      <img id="vz-crop-img" src="" alt="Image to crop">
+    </div>
+
+    <!-- Toolbar -->
+    <div class="vz-crop-toolbar" id="vz-crop-toolbar">
+      <button type="button" class="vz-crop-tool" data-action="rotate-left" title="Rotate left 90°">
+        <i class="fa-solid fa-rotate-left"></i>
+      </button>
+      <button type="button" class="vz-crop-tool" data-action="rotate-right" title="Rotate right 90°">
+        <i class="fa-solid fa-rotate-right"></i>
+      </button>
+      <div class="vz-crop-tool-sep"></div>
+      <button type="button" class="vz-crop-tool" data-action="zoom-in" title="Zoom in">
+        <i class="fa-solid fa-magnifying-glass-plus"></i>
+      </button>
+      <button type="button" class="vz-crop-tool" data-action="zoom-out" title="Zoom out">
+        <i class="fa-solid fa-magnifying-glass-minus"></i>
+      </button>
+      <div class="vz-crop-tool-sep"></div>
+      <button type="button" class="vz-crop-tool" data-action="flip-h" title="Flip horizontal">
+        <i class="fa-solid fa-left-right"></i>
+      </button>
+      <button type="button" class="vz-crop-tool" data-action="flip-v" title="Flip vertical">
+        <i class="fa-solid fa-up-down"></i>
+      </button>
+      <div class="vz-crop-tool-sep"></div>
+      <button type="button" class="vz-crop-tool" data-action="reset" title="Reset">
+        <i class="fa-solid fa-arrows-rotate"></i>
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <div class="vz-crop-ft">
+      <span class="vz-crop-hint">Drag to reposition · Pinch or scroll to zoom</span>
+      <button type="button" class="vz-crop-btn-cancel" id="vz-crop-cancel">Cancel</button>
+      <button type="button" class="vz-crop-btn-apply" id="vz-crop-apply">
+        <i class="fa-solid fa-check"></i> Apply Crop
+      </button>
+    </div>
+
+  </div>
+</div>
+
+{# Cropper.js core #}
+<script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
+
+<script>
+window.VzCrop = (function () {
+  'use strict';
+
+  var overlay   = document.getElementById('vz-crop-overlay');
+  var imgEl     = document.getElementById('vz-crop-img');
+  var titleEl   = document.getElementById('vz-crop-title');
+  var toolbar   = document.getElementById('vz-crop-toolbar');
+  var applyBtn  = document.getElementById('vz-crop-apply');
+  var closeBtn  = document.getElementById('vz-crop-close');
+  var cancelBtn = document.getElementById('vz-crop-cancel');
+
+  var cropper  = null;
+  var _cb      = null;
+  var _scaleX  = 1;
+  var _scaleY  = 1;
+
+  /* ── Close / cleanup ─────────────────────────────── */
+  function close() {
+    overlay.style.display = 'none';
+    overlay.classList.remove('vz-crop--circular');
+    if (cropper) { cropper.destroy(); cropper = null; }
+    imgEl.src = '';
+    _cb = null;
+    _scaleX = 1;
+    _scaleY = 1;
+    applyBtn.disabled = false;
+    applyBtn.innerHTML = '<i class="fa-solid fa-check"></i> Apply Crop';
+  }
+
+  /* ── Open ────────────────────────────────────────── */
+  function open(opts) {
+    /* opts: { src, title, aspectRatio, circular, onConfirm } */
+    _cb = opts.onConfirm || null;
+    titleEl.textContent = opts.title || 'Crop Image';
+
+    if (opts.circular) {
+      overlay.classList.add('vz-crop--circular');
+    } else {
+      overlay.classList.remove('vz-crop--circular');
+    }
+
+    imgEl.src = opts.src;
+    overlay.style.display = 'flex';
+
+    /* Initialise Cropper once the image has loaded */
+    imgEl.onload = function () {
+      if (cropper) { cropper.destroy(); cropper = null; }
+      _scaleX = 1; _scaleY = 1;
+
+      var ratio = (opts.aspectRatio !== undefined && opts.aspectRatio !== null)
+        ? opts.aspectRatio
+        : NaN;
+
+      cropper = new Cropper(imgEl, {
+        aspectRatio       : ratio,
+        viewMode          : 1,
+        dragMode          : 'move',
+        autoCropArea      : 0.85,
+        responsive        : true,
+        restore           : false,
+        guides            : true,
+        center            : true,
+        highlight         : false,
+        cropBoxMovable    : true,
+        cropBoxResizable  : !opts.circular,
+        toggleDragModeOnDblclick: false,
+        minContainerHeight: 260,
+      });
+    };
+  }
+
+  /* ── Toolbar ─────────────────────────────────────── */
+  toolbar.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-action]');
+    if (!btn || !cropper) return;
+    var a = btn.dataset.action;
+    if (a === 'rotate-left')  { cropper.rotate(-90); }
+    if (a === 'rotate-right') { cropper.rotate(90); }
+    if (a === 'zoom-in')      { cropper.zoom(0.1); }
+    if (a === 'zoom-out')     { cropper.zoom(-0.1); }
+    if (a === 'flip-h')       { _scaleX = -_scaleX; cropper.scaleX(_scaleX); }
+    if (a === 'flip-v')       { _scaleY = -_scaleY; cropper.scaleY(_scaleY); }
+    if (a === 'reset')        { cropper.reset(); _scaleX = 1; _scaleY = 1; }
+  });
+
+  /* ── Apply ───────────────────────────────────────── */
+  applyBtn.addEventListener('click', function () {
+    if (!cropper) return;
+    applyBtn.disabled = true;
+    applyBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing…';
+
+    cropper.getCroppedCanvas({
+      maxWidth : 2048,
+      maxHeight: 2048,
+      imageSmoothingEnabled: true,
+      imageSmoothingQuality: 'high',
+    }).toBlob(function (blob) {
+      if (_cb) _cb(blob);
+      close();
+    }, 'image/jpeg', 0.92);
+  });
+
+  /* ── Cancel / close ──────────────────────────────── */
+  closeBtn.addEventListener('click', close);
+  cancelBtn.addEventListener('click', close);
+  overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) close();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && overlay.style.display !== 'none') close();
+  });
+
+  return { open: open, close: close };
+})();
+</script>

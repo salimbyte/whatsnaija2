@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Page Not Found — WhatsNaija{% endblock %}
+
+{% block content %}
+<div style="
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+">
+  <div style="max-width: 440px; width: 100%; text-align: center;">
+
+    <div style="
+      width: 72px; height: 72px;
+      border-radius: var(--vz-radius);
+      background: var(--vz-danger-bg);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px;
+      font-size: 30px;
+      color: var(--vz-danger);
+    ">
+      <i class="fa-solid fa-map-location-dot"></i>
+    </div>
+
+    <div style="font-size: 12px; font-weight: 700; letter-spacing: 2px;
+                text-transform: uppercase; color: var(--vz-text-muted); margin-bottom: 10px;">
+      404
+    </div>
+
+    <h1 style="font-size: 26px; font-weight: 800; color: var(--vz-text);
+               margin: 0 0 12px; line-height: 1.2;">
+      Page not found
+    </h1>
+
+    <p style="font-size: 14px; color: var(--vz-text-muted); line-height: 1.6;
+              margin: 0 0 28px;">
+      The page you&rsquo;re looking for doesn&rsquo;t exist, was moved, or
+      the username doesn&rsquo;t belong to anyone here yet.
+    </p>
+
+    <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+      <a href="/" style="
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 10px 20px;
+        background: var(--vz-accent); color: #fff;
+        border-radius: var(--vz-radius-sm);
+        font-size: 14px; font-weight: 600;
+        text-decoration: none;
+      ">
+        <i class="fa-solid fa-house"></i> Back to Home
+      </a>
+      <a href="javascript:history.back()" style="
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 10px 20px;
+        background: var(--vz-surface); color: var(--vz-text);
+        border: 1px solid var(--vz-border);
+        border-radius: var(--vz-radius-sm);
+        font-size: 14px; font-weight: 600;
+        text-decoration: none;
+      ">
+        <i class="fa-solid fa-arrow-left"></i> Go Back
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

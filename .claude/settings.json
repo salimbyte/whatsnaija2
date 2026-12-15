@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(DJANGO_SETTINGS_MODULE=vaze.settings venv/bin/python -c \"import django; django.setup\\(\\); from stages import views, mod_utils; print\\('OK'\\)\")",
+      "Bash(venv/bin/python -c ':*)",
+      "Bash(grep -L \"load filter\" /home/salim/Whatsnaija2.0/templates/moderations/*.html)",
+      "Bash(python manage.py check --deploy)",
+      "Bash(python -m py_compile moderations/views.py)",
+      "Bash(python -m py_compile /home/salim/Whatsnaija2.0/vaze/views.py)",
+      "Bash(python -m py_compile /home/salim/Whatsnaija2.0/vaze/urls.py)",
+      "Bash(python -m py_compile /home/salim/Whatsnaija2.0/users/middleware.py)",
+      "Bash(python manage.py shell -c \"from stages.models import Stage; print\\(list\\(Stage.objects.values\\('id','name','title'\\)\\)\\)\")",
+      "Bash(.venv/bin/python manage.py check)",
+      "Bash(.venv/bin/python manage.py check --tag urls)",
+      "Bash(.venv/bin/python manage.py check --deploy)"
+    ]
+  }
+}
